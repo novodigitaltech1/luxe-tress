@@ -136,7 +136,7 @@ export default function ProductDetailPage() {
                 alt={product.images[selectedImage]?.alt || product.name}
                 fill
                 className={cn(
-                  "object-cover",
+                  "object-cover object-left-top",
                   isZoomed
                     ? "scale-[2]"
                     : "transition-transform duration-300"
@@ -181,7 +181,7 @@ export default function ProductDetailPage() {
                     src={getImageUrl(image.url)}
                     alt={image.alt}
                     fill
-                    className="object-cover"
+                    className="object-cover object-left-top"
                     sizes="100px"
                   />
                 </button>
