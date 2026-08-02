@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type MouseEvent } from "react";
 import { useParams } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
@@ -13,6 +13,7 @@ import {
   Truck,
   RotateCcw,
   ShieldCheck,
+  ZoomIn,
 } from "lucide-react";
 import { cn, formatPrice, getImageUrl, calculateDiscount } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
@@ -36,6 +37,8 @@ export default function ProductDetailPage() {
   const [quantity, setQuantity] = useState(1);
   const [activeTab, setActiveTab] = useState("description");
   const [isLoading, setIsLoading] = useState(true);
+  const [isZoomed, setIsZoomed] = useState(false);
+  const [zoomOrigin, setZoomOrigin] = useState({ x: 50, y: 50 });
   const { addToCart } = useCart();
   const { toggle, isInWishlist } = useWishlist();
 
@@ -98,6 +101,13 @@ export default function ProductDetailPage() {
     toast("Added to cart!", "success");
   };
 
+  const handleImageMouseMove = (e: MouseEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * 100;
+    const y = ((e.clientY - rect.top) / rect.height) * 100;
+    setZoomOrigin({ x, y });
+  };
+
   return (
     <div className="mx-auto max-w-7xl px-4 py-8">
       <Breadcrumbs
@@ -110,20 +120,42 @@ export default function ProductDetailPage() {
 
       <div className="grid gap-8 lg:grid-cols-2">
         {/* Image Gallery */}
-        <div>
-          <div className="relative mb-4 aspect-square overflow-hidden rounded-lg bg-[hsl(var(--muted))]">
+        <div className="self-start lg:sticky lg:top-8">
+          <div
+            className={cn(
+              "relative mb-4 aspect-square overflow-hidden rounded-lg bg-[hsl(var(--muted))]",
+              product.images && product.images.length > 0 && "cursor-zoom-in"
+            )}
+            onMouseEnter={() => product.images && product.images.length > 0 && setIsZoomed(true)}
+            onMouseLeave={() => setIsZoomed(false)}
+            onMouseMove={handleImageMouseMove}
+          >
             {product.images && product.images.length > 0 ? (
               <Image
                 src={getImageUrl(product.images[selectedImage]?.url)}
                 alt={product.images[selectedImage]?.alt || product.name}
                 fill
-                className="object-cover"
+                className={cn(
+                  "object-cover",
+                  isZoomed
+                    ? "scale-[2]"
+                    : "transition-transform duration-300"
+                )}
+                style={{
+                  transformOrigin: `${zoomOrigin.x}% ${zoomOrigin.y}%`,
+                }}
                 sizes="(max-width: 1024px) 100vw, 50vw"
                 priority
               />
             ) : (
               <div className="flex h-full items-center justify-center">
                 <span className="text-[hsl(var(--muted-foreground))]">No Image</span>
+              </div>
+            )}
+            {product.images && product.images.length > 0 && (
+              <div className="pointer-events-none absolute right-3 top-3 flex items-center gap-1 rounded-full bg-black/50 px-3 py-1.5 text-xs text-white backdrop-blur-sm">
+                <ZoomIn className="h-3.5 w-3.5" />
+                Hover to zoom
               </div>
             )}
             {discount > 0 && (
