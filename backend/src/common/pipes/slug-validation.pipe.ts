@@ -1,5 +1,5 @@
 import { PipeTransform, Injectable, BadRequestException } from '@nestjs/common';
-import { VALIDATION_CONSTANTS } from '@luxe-tress/shared';
+import { VALIDATION_CONSTANTS } from '@wig-core/shared';
 
 @Injectable()
 export class SlugValidationPipe implements PipeTransform {

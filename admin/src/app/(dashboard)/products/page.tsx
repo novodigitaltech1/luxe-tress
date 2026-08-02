@@ -119,8 +119,8 @@ const CSV_TEMPLATE_EXAMPLES = [
     "false",
     "https://example.com/image.jpg",
     "lace front,wavy,synthetic",
-    "Elegant Wave Lace Front | Luxe Tress",
-    "Shop elegant wave lace front wig at Luxe Tress",
+    "Elegant Wave Lace Front | Wig Core",
+    "Shop elegant wave lace front wig at Wig Core",
   ],
 ];
 

@@ -3,7 +3,7 @@
 import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from "react";
 import type { WishlistItem } from "@/types";
 
-const WISHLIST_STORAGE_KEY = "luxe-tress-wishlist";
+const WISHLIST_STORAGE_KEY = "wig-core-wishlist";
 
 function getStoredWishlist(): WishlistItem[] {
   if (typeof window === "undefined") return [];

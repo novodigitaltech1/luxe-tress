@@ -52,7 +52,7 @@ export default function RegisterPage() {
             Create Account
           </h1>
           <p className="text-[hsl(var(--muted-foreground))]">
-            Join the Luxe Tress family
+            Join the Wig Core family
           </p>
         </div>
 

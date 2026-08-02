@@ -59,7 +59,7 @@ const categories = [
 ];
 
 const brands = [
-  { id: "1", name: "Luxe Tress" },
+  { id: "1", name: "Wig Core" },
   { id: "2", name: "Pure Silk" },
   { id: "3", name: "Natural Glow" },
 ];

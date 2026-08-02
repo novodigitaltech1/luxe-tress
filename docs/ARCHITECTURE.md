@@ -1,8 +1,8 @@
-# Luxe Tress - Architecture Documentation
+# Wig Core - Architecture Documentation
 
 ## Overview
 
-Luxe Tress is an enterprise-grade eCommerce platform built with a modern microservices-inspired monorepo architecture. It's designed to handle 100,000+ products with scalability, security, and performance in mind.
+Wig Core is an enterprise-grade eCommerce platform built with a modern microservices-inspired monorepo architecture. It's designed to handle 100,000+ products with scalability, security, and performance in mind.
 
 ## Tech Stack
 
@@ -20,7 +20,7 @@ Luxe Tress is an enterprise-grade eCommerce platform built with a modern microse
 ## Project Structure
 
 ```
-luxe-tress/
+wig-core/
 ├── frontend/          # Customer-facing Next.js app (port 3000)
 ├── admin/             # Admin dashboard Next.js app (port 3002)
 ├── backend/           # NestJS API server (port 3001)

@@ -16,10 +16,10 @@ async function main() {
   const customerPassword = await hashPassword('Customer123!');
 
   const superAdmin = await prisma.user.upsert({
-    where: { email: 'superadmin@luxetress.com' },
+    where: { email: 'superadmin@wigcore.com' },
     update: {},
     create: {
-      email: 'superadmin@luxetress.com',
+      email: 'superadmin@wigcore.com',
       password: superAdminPassword,
       firstName: 'Super',
       lastName: 'Admin',
@@ -31,10 +31,10 @@ async function main() {
   console.log('✅ Super Admin created:', superAdmin.email);
 
   const admin = await prisma.user.upsert({
-    where: { email: 'admin@luxetress.com' },
+    where: { email: 'admin@wigcore.com' },
     update: {},
     create: {
-      email: 'admin@luxetress.com',
+      email: 'admin@wigcore.com',
       password: adminPassword,
       firstName: 'Admin',
       lastName: 'User',
@@ -46,10 +46,10 @@ async function main() {
   console.log('✅ Admin created:', admin.email);
 
   const manager = await prisma.user.upsert({
-    where: { email: 'manager@luxetress.com' },
+    where: { email: 'manager@wigcore.com' },
     update: {},
     create: {
-      email: 'manager@luxetress.com',
+      email: 'manager@wigcore.com',
       password: adminPassword,
       firstName: 'Store',
       lastName: 'Manager',
@@ -61,10 +61,10 @@ async function main() {
   console.log('✅ Manager created:', manager.email);
 
   const customer = await prisma.user.upsert({
-    where: { email: 'customer@luxetress.com' },
+    where: { email: 'customer@wigcore.com' },
     update: {},
     create: {
-      email: 'customer@luxetress.com',
+      email: 'customer@wigcore.com',
       password: customerPassword,
       firstName: 'John',
       lastName: 'Doe',
@@ -258,7 +258,7 @@ async function main() {
   console.log(`✅ ${categories.length} categories created`);
 
   const brands = [
-    { name: 'LuxeTress Original', slug: 'luxetress-original', description: 'Our premium house brand' },
+    { name: 'WigCore Original', slug: 'wigcore-original', description: 'Our premium house brand' },
     { name: 'Crown Glory', slug: 'crown-glory', description: 'Luxury wig collection' },
     { name: 'Natural Beauty', slug: 'natural-beauty', description: 'Natural-looking wigs' },
     { name: 'Style Queen', slug: 'style-queen', description: 'Trendy fashion wigs' },
@@ -291,7 +291,7 @@ async function main() {
       description: 'Premium Brazilian virgin hair wig with natural straight texture. Made from 100% unprocessed human hair for the most natural look and feel.',
       shortDescription: '100% Brazilian virgin hair, natural straight',
       price: 299.99, compareAtPrice: 399.99,
-      categoryId: catMap['human-hair-wigs'], brandId: brandMap['luxetress-original'],
+      categoryId: catMap['human-hair-wigs'], brandId: brandMap['wigcore-original'],
       isFeatured: true, isNewArrival: true,
       tags: ['human-hair', 'brazilian', 'straight', 'virgin'],
     },
@@ -391,7 +391,7 @@ async function main() {
       description: 'Transparent Swiss lace front with silky straight human hair. 20 inches of flawless length.',
       shortDescription: 'Transparent lace, straight 20 inch',
       price: 199.99, compareAtPrice: 269.99,
-      categoryId: catMap['lace-front-wigs'], brandId: brandMap['luxetress-original'],
+      categoryId: catMap['lace-front-wigs'], brandId: brandMap['wigcore-original'],
       tags: ['lace-front', 'transparent', 'straight'],
     },
     {
@@ -513,7 +513,7 @@ async function main() {
       description: 'Beautiful kinky curly texture that mimics natural 4C hair. Breathable cap construction for all-day comfort.',
       shortDescription: 'Kinky curly, natural 4C texture',
       price: 219.99, compareAtPrice: 279.99,
-      categoryId: catMap['curly-wigs'], brandId: brandMap['luxetress-original'],
+      categoryId: catMap['curly-wigs'], brandId: brandMap['wigcore-original'],
       isFeatured: true,
       tags: ['curly', 'kinky', 'natural-texture'],
     },
@@ -568,7 +568,7 @@ async function main() {
       description: 'Sleek silk press look in a convenient wig. 16 inches of silky straight perfection.',
       shortDescription: 'Silk press, straight 16 inch',
       price: 229.99,
-      categoryId: catMap['straight-wigs'], brandId: brandMap['luxetress-original'],
+      categoryId: catMap['straight-wigs'], brandId: brandMap['wigcore-original'],
       tags: ['straight', 'silk-press', 'medium'],
     },
     {
@@ -612,7 +612,7 @@ async function main() {
       description: 'Subtle natural wave pattern at 14 inches. Glueless cap with adjustable straps for a secure fit.',
       shortDescription: 'Natural wave 14 inch, glueless',
       price: 169.99,
-      categoryId: catMap['wavy-wigs'], brandId: brandMap['luxetress-original'],
+      categoryId: catMap['wavy-wigs'], brandId: brandMap['wigcore-original'],
       tags: ['wavy', 'natural-wave', 'glueless'],
     },
     {
@@ -763,7 +763,7 @@ async function main() {
       description: 'Glamorous 26 inch body wave with invisible HD lace. Pre-plucked hairline for a flawless install.',
       shortDescription: '26 inch body wave, HD lace',
       price: 369.99, compareAtPrice: 459.99,
-      categoryId: catMap['long-wigs'], brandId: brandMap['luxetress-original'],
+      categoryId: catMap['long-wigs'], brandId: brandMap['wigcore-original'],
       tags: ['long', 'body-wave', 'hd-lace'],
     },
 
@@ -775,7 +775,7 @@ async function main() {
       description: 'Ultra-thin nude stocking wig caps for secure and comfortable wig wearing. Includes 6 caps per pack.',
       shortDescription: 'Nude stocking caps, 6 pack',
       price: 9.99,
-      categoryId: catMap['accessories'], brandId: brandMap['luxetress-original'],
+      categoryId: catMap['accessories'], brandId: brandMap['wigcore-original'],
       tags: ['accessory', 'wig-cap'],
     },
     {
@@ -785,7 +785,7 @@ async function main() {
       description: 'Portable foldable wig stand for travel and storage. Keeps your wig in shape on the go.',
       shortDescription: 'Foldable wig stand, travel-friendly',
       price: 14.99,
-      categoryId: catMap['accessories'], brandId: brandMap['luxetress-original'],
+      categoryId: catMap['accessories'], brandId: brandMap['wigcore-original'],
       tags: ['accessory', 'wig-stand', 'travel'],
     },
     {
@@ -805,7 +805,7 @@ async function main() {
       description: 'Strong hold waterproof wig adhesive. Latex-free formula, safe for sensitive skin. Holds up to 6 weeks.',
       shortDescription: 'Waterproof wig glue, strong hold',
       price: 18.99,
-      categoryId: catMap['accessories'], brandId: brandMap['luxetress-original'],
+      categoryId: catMap['accessories'], brandId: brandMap['wigcore-original'],
       tags: ['accessory', 'glue', 'adhesive'],
     },
     {
@@ -815,7 +815,7 @@ async function main() {
       description: 'Satin-lined silk bonnet for protecting your wig while sleeping. Preserves style and reduces frizz.',
       shortDescription: 'Silk bonnet, satin-lined',
       price: 16.99,
-      categoryId: catMap['accessories'], brandId: brandMap['luxetress-original'],
+      categoryId: catMap['accessories'], brandId: brandMap['wigcore-original'],
       isNewArrival: true,
       tags: ['accessory', 'bonnet', 'silk', 'protection'],
     },
@@ -858,8 +858,8 @@ async function main() {
   console.log(`✅ ${productCount} products created with inventory`);
 
   const settingDefaults = [
-    { key: 'store_name', value: 'Luxe Tress', group: 'general' },
-    { key: 'store_email', value: 'support@luxetress.com', group: 'general' },
+    { key: 'store_name', value: 'Wig Core', group: 'general' },
+    { key: 'store_email', value: 'support@wigcore.com', group: 'general' },
     { key: 'store_phone', value: '+1 (800) 555-LUXE', group: 'general' },
     { key: 'store_address', value: '123 Fashion Ave, New York, NY 10001', group: 'general' },
     { key: 'currency', value: 'USD', group: 'payment' },
@@ -868,8 +868,8 @@ async function main() {
     { key: 'flat_rate_shipping', value: 9.99, group: 'shipping' },
     { key: 'smtp_host', value: 'smtp.gmail.com', group: 'email' },
     { key: 'smtp_port', value: 587, group: 'email' },
-    { key: 'meta_title', value: 'Luxe Tress - Premium Wigs & Hair Extensions', group: 'seo' },
-    { key: 'meta_description', value: 'Shop premium quality wigs and hair extensions at Luxe Tress. Human hair wigs, lace front wigs, and more.', group: 'seo' },
+    { key: 'meta_title', value: 'Wig Core - Premium Wigs & Hair Extensions', group: 'seo' },
+    { key: 'meta_description', value: 'Shop premium quality wigs and hair extensions at Wig Core. Human hair wigs, lace front wigs, and more.', group: 'seo' },
     { key: 'maintenance_mode', value: false, group: 'system' },
     { key: 'allow_registration', value: true, group: 'system' },
   ];
@@ -981,10 +981,10 @@ async function main() {
   console.log('\n🎉 Database seed completed successfully!\n');
   console.log('Login credentials:');
   console.log('─────────────────────────────────────');
-  console.log('Super Admin: superadmin@luxetress.com / SuperAdmin123!');
-  console.log('Admin:       admin@luxetress.com / Admin123!');
-  console.log('Manager:     manager@luxetress.com / Admin123!');
-  console.log('Customer:    customer@luxetress.com / Customer123!');
+  console.log('Super Admin: superadmin@wigcore.com / SuperAdmin123!');
+  console.log('Admin:       admin@wigcore.com / Admin123!');
+  console.log('Manager:     manager@wigcore.com / Admin123!');
+  console.log('Customer:    customer@wigcore.com / Customer123!');
   console.log('─────────────────────────────────────\n');
 }
 

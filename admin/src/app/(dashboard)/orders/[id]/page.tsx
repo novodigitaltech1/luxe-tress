@@ -98,7 +98,7 @@ export default function OrderDetailPage() {
         .total-row{font-size:18px;font-weight:bold;text-align:right;padding:10px 0;border-top:2px solid #1a1a2e}
       </style></head><body>
       <div class="header">
-        <div class="brand">LUXE TRESS</div>
+        <div class="brand">WIG CORE</div>
         <div style="text-align:right"><h2>INVOICE</h2><p>${order.orderNumber}</p><p>${formatDate(order.createdAt)}</p></div>
       </div>
       <div style="display:flex;justify-content:space-between;margin-bottom:30px">
@@ -118,7 +118,7 @@ export default function OrderDetailPage() {
       </div>
       <div style="margin-top:40px;text-align:center;color:#666;font-size:12px">
         <p>Thank you for your purchase!</p>
-        <p>Luxe Tress | support@luxetress.com</p>
+        <p>Wig Core | support@wigcore.com</p>
       </div>
       </body></html>`);
     w.document.close();

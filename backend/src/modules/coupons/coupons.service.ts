@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../../database/prisma.service';
 import { RedisService } from '../../database/redis.service';
-import { CACHE_TTL } from '@luxe-tress/shared';
+import { CACHE_TTL } from '@wig-core/shared';
 import { Prisma, CouponType } from '@prisma/client';
 
 @Injectable()

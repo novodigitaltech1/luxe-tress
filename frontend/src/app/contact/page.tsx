@@ -45,7 +45,7 @@ export default function ContactPage() {
             <Mail className="mx-auto mb-3 h-8 w-8 text-[hsl(var(--primary))]" />
             <h3 className="mb-1 font-semibold">Email</h3>
             <p className="text-sm text-[hsl(var(--muted-foreground))]">
-              support@luxetress.com
+              support@wigcore.com
             </p>
           </div>
           <div className="rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] p-6 text-center">

@@ -33,10 +33,10 @@ import {
 import { formatDateTime, getInitials, getStatusColor } from "@/lib/utils";
 
 const mockUsers = [
-  { id: "1", name: "Admin User", email: "admin@luxetress.com", role: "Admin", avatar: "", isActive: true, lastLogin: "2026-01-15T10:00:00Z", createdAt: "2025-01-01" },
-  { id: "2", name: "Sarah Manager", email: "sarah@luxetress.com", role: "Manager", avatar: "", isActive: true, lastLogin: "2026-01-14T15:30:00Z", createdAt: "2025-03-15" },
-  { id: "3", name: "Emily Editor", email: "emily@luxetress.com", role: "Editor", avatar: "", isActive: true, lastLogin: "2026-01-13T09:00:00Z", createdAt: "2025-06-20" },
-  { id: "4", name: "Mike Viewer", email: "mike@luxetress.com", role: "Viewer", avatar: "", isActive: false, lastLogin: "2025-12-01T11:00:00Z", createdAt: "2025-09-01" },
+  { id: "1", name: "Admin User", email: "admin@wigcore.com", role: "Admin", avatar: "", isActive: true, lastLogin: "2026-01-15T10:00:00Z", createdAt: "2025-01-01" },
+  { id: "2", name: "Sarah Manager", email: "sarah@wigcore.com", role: "Manager", avatar: "", isActive: true, lastLogin: "2026-01-14T15:30:00Z", createdAt: "2025-03-15" },
+  { id: "3", name: "Emily Editor", email: "emily@wigcore.com", role: "Editor", avatar: "", isActive: true, lastLogin: "2026-01-13T09:00:00Z", createdAt: "2025-06-20" },
+  { id: "4", name: "Mike Viewer", email: "mike@wigcore.com", role: "Viewer", avatar: "", isActive: false, lastLogin: "2025-12-01T11:00:00Z", createdAt: "2025-09-01" },
 ];
 
 const roleColors: Record<string, string> = {

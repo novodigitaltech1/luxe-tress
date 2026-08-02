@@ -35,10 +35,10 @@ export default function EditBrandPage() {
   } = useForm<BrandFormData>({
     resolver: zodResolver(brandSchema),
     defaultValues: {
-      name: "Luxe Tress",
-      slug: "luxe-tress",
+      name: "Wig Core",
+      slug: "wig-core",
       description: "Premium quality hair products",
-      website: "https://luxetress.com",
+      website: "https://wigcore.com",
       isActive: true,
     },
   });

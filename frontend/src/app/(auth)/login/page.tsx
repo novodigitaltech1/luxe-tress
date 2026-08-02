@@ -46,7 +46,7 @@ export default function LoginPage() {
         <div className="mb-8 text-center">
           <h1 className="mb-2 font-serif text-3xl font-bold">Welcome Back</h1>
           <p className="text-[hsl(var(--muted-foreground))]">
-            Sign in to your Luxe Tress account
+            Sign in to your Wig Core account
           </p>
         </div>
 

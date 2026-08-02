@@ -3,7 +3,7 @@
 import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from "react";
 import type { CartItem, Cart } from "@/types";
 
-const CART_STORAGE_KEY = "luxe-tress-cart";
+const CART_STORAGE_KEY = "wig-core-cart";
 
 function getStoredCart(): Cart {
   if (typeof window === "undefined") {

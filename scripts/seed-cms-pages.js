@@ -26,8 +26,8 @@ const pages = [
     slug: 'size-guide',
     excerpt: 'Find your perfect wig size with our comprehensive measurement guide.',
     isPublished: true,
-    metaTitle: 'Wig Size Guide - Luxe Tress',
-    metaDescription: 'Learn how to measure your head and find the perfect wig size at Luxe Tress.',
+    metaTitle: 'Wig Size Guide - Wig Core',
+    metaDescription: 'Learn how to measure your head and find the perfect wig size at Wig Core.',
     content: `<h2>How to Measure Your Head</h2>
 <p>Finding the right wig size starts with accurate head measurements. Use a soft measuring tape and follow these steps:</p>
 
@@ -71,8 +71,8 @@ const pages = [
     slug: 'shipping-returns',
     excerpt: 'Everything you need to know about shipping options, delivery times, and our return policy.',
     isPublished: true,
-    metaTitle: 'Shipping & Returns - Luxe Tress',
-    metaDescription: 'Learn about shipping options, delivery times, and our hassle-free return policy at Luxe Tress.',
+    metaTitle: 'Shipping & Returns - Wig Core',
+    metaDescription: 'Learn about shipping options, delivery times, and our hassle-free return policy at Wig Core.',
     content: `<h2>Shipping Information</h2>
 
 <h3>Free Shipping</h3>
@@ -123,15 +123,15 @@ const pages = [
   {
     title: 'Track Your Order',
     slug: 'track-order',
-    excerpt: 'Track your Luxe Tress order in real-time using your order number and email.',
+    excerpt: 'Track your Wig Core order in real-time using your order number and email.',
     isPublished: true,
-    metaTitle: 'Track Your Order - Luxe Tress',
-    metaDescription: 'Track your Luxe Tress order status in real-time.',
+    metaTitle: 'Track Your Order - Wig Core',
+    metaDescription: 'Track your Wig Core order status in real-time.',
     content: `<h2>Track Your Order</h2>
 <p>Once your order has shipped, you can track it in two ways:</p>
 
 <h3>1. Through Your Account</h3>
-<p>Log into your <a href="/login">Luxe Tress account</a> and navigate to <strong>My Orders</strong>. Click on the order you want to track to see real-time shipping updates.</p>
+<p>Log into your <a href="/login">Wig Core account</a> and navigate to <strong>My Orders</strong>. Click on the order you want to track to see real-time shipping updates.</p>
 
 <h3>2. Through Your Email</h3>
 <p>You'll receive a shipping confirmation email with a tracking number and a direct link to track your package with the carrier.</p>
@@ -155,10 +155,10 @@ const pages = [
     slug: 'gift-cards',
     excerpt: 'Give the gift of luxury hair. Our digital gift cards make the perfect present.',
     isPublished: true,
-    metaTitle: 'Gift Cards - Luxe Tress',
-    metaDescription: 'Purchase digital gift cards from Luxe Tress. The perfect gift for wig lovers.',
-    content: `<h2>Luxe Tress Gift Cards</h2>
-<p>Not sure what to get someone? Let them choose with a Luxe Tress gift card. Our digital gift cards are delivered instantly via email and never expire.</p>
+    metaTitle: 'Gift Cards - Wig Core',
+    metaDescription: 'Purchase digital gift cards from Wig Core. The perfect gift for wig lovers.',
+    content: `<h2>Wig Core Gift Cards</h2>
+<p>Not sure what to get someone? Let them choose with a Wig Core gift card. Our digital gift cards are delivered instantly via email and never expire.</p>
 
 <h2>Available Denominations</h2>
 <ul>
@@ -196,12 +196,12 @@ const pages = [
   {
     title: 'Wholesale Inquiries',
     slug: 'wholesale',
-    excerpt: 'Interested in carrying Luxe Tress products? Learn about our wholesale program.',
+    excerpt: 'Interested in carrying Wig Core products? Learn about our wholesale program.',
     isPublished: true,
-    metaTitle: 'Wholesale Program - Luxe Tress',
-    metaDescription: 'Learn about the Luxe Tress wholesale program and partner with us.',
-    content: `<h2>Luxe Tress Wholesale Program</h2>
-<p>Partner with Luxe Tress and bring premium quality wigs and extensions to your customers. We offer competitive wholesale pricing, marketing support, and a wide selection of products.</p>
+    metaTitle: 'Wholesale Program - Wig Core',
+    metaDescription: 'Learn about the Wig Core wholesale program and partner with us.',
+    content: `<h2>Wig Core Wholesale Program</h2>
+<p>Partner with Wig Core and bring premium quality wigs and extensions to your customers. We offer competitive wholesale pricing, marketing support, and a wide selection of products.</p>
 
 <h2>Why Partner with Us?</h2>
 <ul>
@@ -220,7 +220,7 @@ const pages = [
 </ul>
 
 <h2>How to Apply</h2>
-<p>To apply for our wholesale program, please email <strong>wholesale@luxetress.com</strong> with the following information:</p>
+<p>To apply for our wholesale program, please email <strong>wholesale@wigcore.com</strong> with the following information:</p>
 <ul>
 <li>Business name and type</li>
 <li>Business license or registration</li>
@@ -237,14 +237,14 @@ const pages = [
 <li>Return and exchange support for defective products</li>
 </ul>
 
-<p>Ready to get started? <a href="mailto:wholesale@luxetress.com">Email us today</a>!</p>`,
+<p>Ready to get started? <a href="mailto:wholesale@wigcore.com">Email us today</a>!</p>`,
   },
   {
     title: 'Wig Care Guide',
     slug: 'wig-care',
     excerpt: 'Learn how to wash, style, and maintain your wig for long-lasting beauty.',
     isPublished: true,
-    metaTitle: 'Wig Care Guide - Luxe Tress',
+    metaTitle: 'Wig Care Guide - Wig Core',
     metaDescription: 'Expert tips on washing, styling, and maintaining your human hair or synthetic wig.',
     content: `<h2>Human Hair Wig Care</h2>
 
@@ -312,9 +312,9 @@ const pages = [
     slug: 'blog',
     excerpt: 'Tips, trends, and inspiration for your wig journey.',
     isPublished: true,
-    metaTitle: 'Blog - Luxe Tress',
-    metaDescription: 'Read the latest wig trends, styling tips, and care guides on the Luxe Tress blog.',
-    content: `<h2>Welcome to the Luxe Tress Blog</h2>
+    metaTitle: 'Blog - Wig Core',
+    metaDescription: 'Read the latest wig trends, styling tips, and care guides on the Wig Core blog.',
+    content: `<h2>Welcome to the Wig Core Blog</h2>
 <p>Stay up to date with the latest wig trends, hair care tips, and styling inspiration. Our blog is your go-to resource for everything related to wigs and hair extensions.</p>
 
 <h2>Coming Soon</h2>
@@ -333,7 +333,7 @@ const pages = [
 
 async function main() {
   console.log('Logging in...');
-  const login = await request('POST', '/api/v1/auth/login', { email: 'admin@luxetress.com', password: 'Admin123!' });
+  const login = await request('POST', '/api/v1/auth/login', { email: 'admin@wigcore.com', password: 'Admin123!' });
   const token = login.data.data.accessToken;
   if (!token) { console.error('Failed to login'); process.exit(1); }
 

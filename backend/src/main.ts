@@ -60,7 +60,7 @@ async function bootstrap() {
   app.useGlobalInterceptors(new TransformInterceptor());
 
   const config = new DocumentBuilder()
-    .setTitle('Luxe Tress API')
+    .setTitle('Wig Core API')
     .setDescription('Enterprise eCommerce Platform API')
     .setVersion('1.0')
     .addBearerAuth()
@@ -86,7 +86,7 @@ async function bootstrap() {
   });
 
   await app.listen(port, '127.0.0.1');
-  console.log(`🚀 Luxe Tress API is running on: http://127.0.0.1:${port}`);
+  console.log(`🚀 Wig Core API is running on: http://127.0.0.1:${port}`);
   console.log(`📚 Swagger docs available at: http://127.0.0.1:${port}/api/docs`);
   console.log(`🌍 Environment: ${nodeEnv}`);
 }

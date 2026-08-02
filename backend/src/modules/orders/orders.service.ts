@@ -7,7 +7,7 @@ import {
 import { PrismaService } from '../../database/prisma.service';
 import { RedisService } from '../../database/redis.service';
 import { EmailService } from '../email/email.service';
-import { CACHE_TTL } from '@luxe-tress/shared';
+import { CACHE_TTL } from '@wig-core/shared';
 import { Prisma, OrderStatus, PaymentStatus, PaymentMethod } from '@prisma/client';
 import { CreateOrderDto } from './dto/create-order.dto';
 

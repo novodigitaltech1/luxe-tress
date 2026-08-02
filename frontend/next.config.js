@@ -13,7 +13,7 @@ const nextConfig = {
       },
       {
         protocol: 'https',
-        hostname: 'media.luxetress.com',
+        hostname: 'media.wigcore.com',
       },
       {
         protocol: 'https',

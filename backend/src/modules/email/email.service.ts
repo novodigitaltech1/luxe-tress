@@ -28,7 +28,7 @@ export class EmailService implements OnModuleInit {
   }
 
   private getFrom(): string {
-    return this.config.get('smtp.from', 'Luxe Tress <noreply@luxetress.com>');
+    return this.config.get('smtp.from', 'Wig Core <noreply@wigcore.com>');
   }
 
   async send(data: {
@@ -71,7 +71,7 @@ export class EmailService implements OnModuleInit {
     const html = `
       <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto">
         <div style="background:#1a1a2e;padding:20px;text-align:center">
-          <h1 style="color:#d4af37;margin:0">LUXE TRESS</h1>
+          <h1 style="color:#d4af37;margin:0">WIG CORE</h1>
         </div>
         <div style="padding:30px;background:#fff">
           <h2 style="color:#1a1a2e">Order Confirmed!</h2>
@@ -87,7 +87,7 @@ export class EmailService implements OnModuleInit {
           <p style="color:#666;margin-top:20px">We'll notify you when your order ships.</p>
         </div>
         <div style="background:#f8f9fa;padding:20px;text-align:center;color:#666;font-size:12px">
-          Luxe Tress &copy; ${new Date().getFullYear()}
+          Wig Core &copy; ${new Date().getFullYear()}
         </div>
       </div>`;
 
@@ -108,7 +108,7 @@ export class EmailService implements OnModuleInit {
     const html = `
       <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto">
         <div style="background:#1a1a2e;padding:20px;text-align:center">
-          <h1 style="color:#d4af37;margin:0">LUXE TRESS</h1>
+          <h1 style="color:#d4af37;margin:0">WIG CORE</h1>
         </div>
         <div style="padding:30px;background:#fff">
           <h2 style="color:#1a1a2e">Your Order Has Shipped!</h2>
@@ -118,7 +118,7 @@ export class EmailService implements OnModuleInit {
           ${order.shippingCarrier ? `<p><strong>Carrier:</strong> ${order.shippingCarrier}</p>` : ''}
         </div>
         <div style="background:#f8f9fa;padding:20px;text-align:center;color:#666;font-size:12px">
-          Luxe Tress &copy; ${new Date().getFullYear()}
+          Wig Core &copy; ${new Date().getFullYear()}
         </div>
       </div>`;
 
@@ -137,7 +137,7 @@ export class EmailService implements OnModuleInit {
     const html = `
       <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto">
         <div style="background:#1a1a2e;padding:20px;text-align:center">
-          <h1 style="color:#d4af37;margin:0">LUXE TRESS</h1>
+          <h1 style="color:#d4af37;margin:0">WIG CORE</h1>
         </div>
         <div style="padding:30px;background:#fff">
           <h2 style="color:#1a1a2e">Order Delivered!</h2>
@@ -146,7 +146,7 @@ export class EmailService implements OnModuleInit {
           <p>We hope you love your purchase! If you have a moment, please leave a review.</p>
         </div>
         <div style="background:#f8f9fa;padding:20px;text-align:center;color:#666;font-size:12px">
-          Luxe Tress &copy; ${new Date().getFullYear()}
+          Wig Core &copy; ${new Date().getFullYear()}
         </div>
       </div>`;
 

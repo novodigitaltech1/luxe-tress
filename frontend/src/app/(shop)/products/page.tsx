@@ -21,7 +21,7 @@ const FALLBACK_PRODUCTS: Product[] = [
     tags: ["human-hair", "brazilian", "straight"], images: [], variants: [],
     category: { id: "1", name: "Human Hair Wigs", slug: "human-hair-wigs", isActive: true, sortOrder: 1, productCount: 0, createdAt: "", updatedAt: "" },
     categoryId: "1",
-    brand: { id: "1", name: "LuxeTress Original", slug: "luxetress-original", isActive: true, createdAt: "", updatedAt: "" },
+    brand: { id: "1", name: "WigCore Original", slug: "wigcore-original", isActive: true, createdAt: "", updatedAt: "" },
     brandId: "1", reviews: [], averageRating: 4.8, reviewCount: 124, createdAt: "", updatedAt: "",
   },
   {
@@ -69,7 +69,7 @@ const FALLBACK_PRODUCTS: Product[] = [
     tags: ["curly", "kinky"], images: [], variants: [],
     category: { id: "6", name: "Curly Wigs", slug: "curly-wigs", isActive: true, sortOrder: 6, productCount: 0, createdAt: "", updatedAt: "" },
     categoryId: "6",
-    brand: { id: "1", name: "LuxeTress Original", slug: "luxetress-original", isActive: true, createdAt: "", updatedAt: "" },
+    brand: { id: "1", name: "WigCore Original", slug: "wigcore-original", isActive: true, createdAt: "", updatedAt: "" },
     brandId: "1", reviews: [], averageRating: 4.8, reviewCount: 56, createdAt: "", updatedAt: "",
   },
   {

@@ -1,9 +1,9 @@
 @echo off
-title Luxe Tress - Starting all services...
+title Wig Core - Starting all services...
 color 0A
 
 echo ============================================
-echo    LUXE TRESS - Starting All Services
+echo    WIG CORE - Starting All Services
 echo ============================================
 echo.
 
@@ -46,12 +46,12 @@ echo       Backend started with auto-restart (pm2).
 
 :: Start Admin
 echo [4/5] Starting Admin Panel (port 3002)...
-start "LuxeTress-Admin" cmd /c "title LuxeTress Admin (3002) && cd /d D:\website for tamim\admin && npx next dev -p 3002"
+start "WigCore-Admin" cmd /c "title WigCore Admin (3002) && cd /d D:\website for tamim\admin && npx next dev -p 3002"
 timeout /t 5 >nul
 
 :: Start Frontend
 echo [5/5] Starting Frontend (port 3000)...
-start "LuxeTress-Frontend" cmd /c "title LuxeTress Frontend (3000) && cd /d D:\website for tamim\frontend && npx next dev -p 3000"
+start "WigCore-Frontend" cmd /c "title WigCore Frontend (3000) && cd /d D:\website for tamim\frontend && npx next dev -p 3000"
 timeout /t 5 >nul
 
 echo.

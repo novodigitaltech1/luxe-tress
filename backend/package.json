@@ -1,8 +1,8 @@
 {
-  "name": "@luxe-tress/backend",
+  "name": "@wig-core/backend",
   "version": "1.0.0",
   "private": true,
-  "description": "Luxe Tress eCommerce Backend API",
+  "description": "Wig Core eCommerce Backend API",
   "scripts": {
     "build": "nest build",
     "start": "nest start",

@@ -131,7 +131,7 @@ export default function Sidebar({ collapsed, onToggle }: SidebarProps) {
                 animate={{ opacity: 1 }}
                 className="text-xl font-bold"
               >
-                Luxe Tress
+                Wig Core
               </motion.span>
             )}
           </Link>
@@ -231,7 +231,7 @@ export default function Sidebar({ collapsed, onToggle }: SidebarProps) {
               <div className="flex-1 overflow-hidden">
                 <p className="truncate text-sm font-medium">{user?.name || "Admin"}</p>
                 <p className="truncate text-xs text-sidebar-foreground/60">
-                  {user?.email || "admin@luxetress.com"}
+                  {user?.email || "admin@wigcore.com"}
                 </p>
               </div>
             )}

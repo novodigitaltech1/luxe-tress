@@ -15,7 +15,7 @@ export function Footer() {
   const [email, setEmail] = useState("");
   const [isSubscribed, setIsSubscribed] = useState(false);
   const [siteLogo, setSiteLogo] = useState<{ type: string; text?: string; url?: string } | null>(null);
-  const [footerText, setFooterText] = useState("2026 Luxe Tress. All rights reserved.");
+  const [footerText, setFooterText] = useState("2026 Wig Core. All rights reserved.");
   const [footerDescription, setFooterDescription] = useState("Premium quality wigs and hair extensions for the modern woman. Elevate your style with our curated collection.");
 
   useEffect(() => {

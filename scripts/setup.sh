@@ -2,7 +2,7 @@
 set -e
 
 echo "===================================="
-echo "Luxe Tress - Project Setup"
+echo "Wig Core - Project Setup"
 echo "===================================="
 echo ""
 

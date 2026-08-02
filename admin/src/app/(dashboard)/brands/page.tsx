@@ -9,7 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getStatusColor } from "@/lib/utils";
 
 const mockBrands = [
-  { id: "1", name: "Luxe Tress", slug: "luxe-tress", description: "Premium quality hair products", logo: "https://placehold.co/48x48/6366f1/ffffff?text=LT", website: "https://luxetress.com", productCount: 60, isActive: true, createdAt: "2026-01-01" },
+  { id: "1", name: "Wig Core", slug: "wig-core", description: "Premium quality hair products", logo: "https://placehold.co/48x48/6366f1/ffffff?text=LT", website: "https://wigcore.com", productCount: 60, isActive: true, createdAt: "2026-01-01" },
   { id: "2", name: "Pure Silk", slug: "pure-silk", description: "Natural silk hair products", logo: "https://placehold.co/48x48/10b981/ffffff?text=PS", website: "https://puresilk.com", productCount: 35, isActive: true, createdAt: "2026-01-01" },
   { id: "3", name: "Natural Glow", slug: "natural-glow", description: "Organic hair care line", logo: "https://placehold.co/48x48/f59e0b/ffffff?text=NG", website: "https://naturalglow.com", productCount: 22, isActive: true, createdAt: "2026-01-01" },
   { id: "4", name: "Elite Hair", slug: "elite-hair", description: "Professional grade extensions", logo: "https://placehold.co/48x48/ec4899/ffffff?text=EH", website: "https://elitehair.com", productCount: 18, isActive: false, createdAt: "2026-01-01" },

@@ -7,8 +7,8 @@ import { AuthProvider } from "@/hooks/useAuth";
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Luxe Tress Admin Panel",
-  description: "Admin dashboard for Luxe Tress eCommerce platform",
+  title: "Wig Core Admin Panel",
+  description: "Admin dashboard for Wig Core eCommerce platform",
 };
 
 export default function RootLayout({

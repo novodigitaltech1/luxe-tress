@@ -10,7 +10,7 @@ import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../../database/prisma.service';
 import { RedisService } from '../../database/redis.service';
 import { hashPassword, comparePasswords, generateToken } from '../../common/utils';
-import { CreateUserDto, LoginDto } from '@luxe-tress/shared';
+import { CreateUserDto, LoginDto } from '@wig-core/shared';
 import { JwtPayload, TokenResponse } from '../../common/interfaces';
 import { UserRole } from '@prisma/client';
 

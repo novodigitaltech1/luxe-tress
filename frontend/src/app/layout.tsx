@@ -23,34 +23,34 @@ const playfair = Playfair_Display({
 
 export const metadata: Metadata = {
   title: {
-    default: "Luxe Tress | Premium Wigs & Hair Extensions",
-    template: "%s | Luxe Tress",
+    default: "Wig Core | Premium Wigs & Hair Extensions",
+    template: "%s | Wig Core",
   },
   description:
-    "Discover premium quality wigs and hair extensions at Luxe Tress. Elevate your style with our curated collection of lace front wigs, full lace wigs, and more.",
+    "Discover premium quality wigs and hair extensions at Wig Core. Elevate your style with our curated collection of lace front wigs, full lace wigs, and more.",
   keywords: [
     "wigs",
     "hair extensions",
     "lace front wig",
     "human hair wig",
     "premium wigs",
-    "Luxe Tress",
+    "Wig Core",
   ],
-  authors: [{ name: "Luxe Tress" }],
+  authors: [{ name: "Wig Core" }],
   openGraph: {
     type: "website",
     locale: "en_US",
-    url: "https://luxetress.com",
-    siteName: "Luxe Tress",
-    title: "Luxe Tress | Premium Wigs & Hair Extensions",
+    url: "https://wigcore.com",
+    siteName: "Wig Core",
+    title: "Wig Core | Premium Wigs & Hair Extensions",
     description:
-      "Discover premium quality wigs and hair extensions at Luxe Tress.",
+      "Discover premium quality wigs and hair extensions at Wig Core.",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Luxe Tress | Premium Wigs & Hair Extensions",
+    title: "Wig Core | Premium Wigs & Hair Extensions",
     description:
-      "Discover premium quality wigs and hair extensions at Luxe Tress.",
+      "Discover premium quality wigs and hair extensions at Wig Core.",
   },
   icons: {
     icon: "/favicon.ico",

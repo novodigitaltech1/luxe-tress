@@ -46,7 +46,7 @@ export const smtpConfig = registerAs('smtp', () => ({
   port: parseInt(process.env.SMTP_PORT || '587', 10),
   user: process.env.SMTP_USER,
   password: process.env.SMTP_PASSWORD,
-  from: process.env.SMTP_FROM || 'Luxe Tress <noreply@luxetress.com>',
+  from: process.env.SMTP_FROM || 'Wig Core <noreply@wigcore.com>',
 }));
 
 export const throttleConfig = registerAs('throttle', () => ({

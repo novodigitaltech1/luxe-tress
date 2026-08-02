@@ -21,7 +21,7 @@ function request(method, path, body, token) {
 }
 
 async function main() {
-  const login = await request('POST', '/api/v1/auth/login', { email: 'admin@luxetress.com', password: 'Admin123!' });
+  const login = await request('POST', '/api/v1/auth/login', { email: 'admin@wigcore.com', password: 'Admin123!' });
   const token = login.data.data.accessToken;
   if (!token) { console.error('Failed to login'); process.exit(1); }
 

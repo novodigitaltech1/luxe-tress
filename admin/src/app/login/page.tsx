@@ -71,7 +71,7 @@ export default function LoginPage() {
           >
             <Crown className="h-8 w-8 text-primary" />
           </motion.div>
-          <h1 className="text-3xl font-bold text-white">Luxe Tress</h1>
+          <h1 className="text-3xl font-bold text-white">Wig Core</h1>
           <p className="mt-2 text-indigo-200">Admin Panel</p>
         </div>
 
@@ -110,7 +110,7 @@ export default function LoginPage() {
                 <Input
                   id="email"
                   type="email"
-                  placeholder="admin@luxetress.com"
+                  placeholder="admin@wigcore.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required

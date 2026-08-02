@@ -15,10 +15,10 @@ export default function SettingsPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [logoType, setLogoType] = useState<"text" | "image">("text");
-  const [logoText, setLogoText] = useState("LUXE TRESS");
+  const [logoText, setLogoText] = useState("WIG CORE");
   const [logoImageUrl, setLogoImageUrl] = useState("");
-  const [footerText, setFooterText] = useState("2026 Luxe Tress. All rights reserved.");
-  const [announcement, setAnnouncement] = useState("Free shipping on orders over $100 | Use code LUXE20 for 20% off");
+  const [footerText, setFooterText] = useState("2026 Wig Core. All rights reserved.");
+  const [announcement, setAnnouncement] = useState("Free shipping on orders over $100 | Use code WIGCORE20 for 20% off");
   const [footerDescription, setFooterDescription] = useState("Premium quality wigs and hair extensions for the modern woman.");
   const logoInputRef = useRef<HTMLInputElement>(null);
 
@@ -141,7 +141,7 @@ export default function SettingsPage() {
                 <Input
                   value={footerText}
                   onChange={(e) => setFooterText(e.target.value)}
-                  placeholder="2026 Luxe Tress. All rights reserved."
+                  placeholder="2026 Wig Core. All rights reserved."
                 />
               </div>
               <div className="space-y-2">
@@ -190,7 +190,7 @@ export default function SettingsPage() {
                   <Input
                     value={logoText}
                     onChange={(e) => setLogoText(e.target.value)}
-                    placeholder="LUXE TRESS"
+                    placeholder="WIG CORE"
                   />
                 </div>
               ) : (
@@ -236,13 +236,13 @@ export default function SettingsPage() {
                 <h2 className="font-serif text-2xl font-bold tracking-wider">
                   {logoType === "text" ? (
                     <>
-                      <span className="gold-text">{logoText.split(" ")[0] || "LUXE"}</span>{" "}
-                      <span>{logoText.split(" ").slice(1).join(" ") || "TRESS"}</span>
+                      <span className="gold-text">{logoText.split(" ")[0] || "WIG"}</span>{" "}
+                      <span>{logoText.split(" ").slice(1).join(" ") || "CORE"}</span>
                     </>
                   ) : logoImageUrl ? (
                     <img src={getImageUrl(logoImageUrl)} alt="Logo" className="h-10 object-contain" />
                   ) : (
-                    <span className="gold-text">LUXE</span>
+                    <span className="gold-text">WIG</span>
                   )}
                 </h2>
               </div>
@@ -259,12 +259,12 @@ export default function SettingsPage() {
             <CardContent className="space-y-4">
               <div className="space-y-2">
                 <Label>Meta Title</Label>
-                <Input defaultValue="Luxe Tress - Premium Hair Extensions" />
+                <Input defaultValue="Wig Core - Premium Hair Extensions" />
               </div>
               <div className="space-y-2">
                 <Label>Meta Description</Label>
                 <Textarea
-                  defaultValue="Shop premium quality hair extensions, frontals, closures, and wigs at Luxe Tress. 100% human hair, tangle-free, shedding-free."
+                  defaultValue="Shop premium quality hair extensions, frontals, closures, and wigs at Wig Core. 100% human hair, tangle-free, shedding-free."
                   rows={3}
                 />
               </div>
