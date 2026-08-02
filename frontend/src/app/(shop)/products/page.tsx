@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { SlidersHorizontal, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
@@ -158,7 +158,9 @@ const FALLBACK_PRODUCTS: Product[] = [
   },
 ];
 
-export default function ProductsPage() {
+export const dynamic = "force-dynamic";
+
+function ProductsPageContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const [products, setProducts] = useState<Product[]>([]);
@@ -337,5 +339,13 @@ export default function ProductsPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function ProductsPage() {
+  return (
+    <Suspense fallback={<div className="mx-auto max-w-7xl px-4 py-8 text-sm text-[hsl(var(--muted-foreground))]">Loading products...</div>}>
+      <ProductsPageContent />
+    </Suspense>
   );
 }
