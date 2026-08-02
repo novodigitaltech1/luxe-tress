@@ -56,3 +56,7 @@ logs/
 # Misc
 *.tgz
 .cache/
+
+# Build artifacts
+*.tsbuildinfo
+*.zip

@@ -12,6 +12,7 @@ import helmet from 'helmet';
 import { AppModule } from './app.module';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 import { TransformInterceptor } from './common/interceptors/transform.interceptor';
+import { ParseQueryPipe } from './common/pipes/parse-query.pipe';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
@@ -52,6 +53,7 @@ async function bootstrap() {
         enableImplicitConversion: true,
       },
     }),
+    new ParseQueryPipe(),
   );
 
   app.useGlobalFilters(new HttpExceptionFilter());

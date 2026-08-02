@@ -72,7 +72,7 @@ export default function EditProductPage() {
         price: data.price,
         compareAtPrice: data.compareAtPrice || undefined,
         costPrice: data.costPrice || undefined,
-        categoryId: data.categoryId,
+        categoryId: data.categoryId || undefined,
         brandId: data.brandId || undefined,
         tags: typeof data.tags === "string" ? data.tags.split(",").map((t: string) => t.trim()).filter(Boolean) : data.tags,
         status: data.status?.toUpperCase(),

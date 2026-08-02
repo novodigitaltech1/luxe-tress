@@ -3,6 +3,7 @@ import { Inter, Playfair_Display } from "next/font/google";
 import { QueryClientProvider } from "@/components/providers/QueryClientProvider";
 import { CartProvider } from "@/components/providers/CartProvider";
 import { WishlistProvider } from "@/components/providers/WishlistProvider";
+import { PageViewTracker } from "@/components/providers/PageViewTracker";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { Toaster } from "@/components/ui/Toaster";
@@ -69,6 +70,7 @@ export default function RootLayout({
         <QueryClientProvider>
           <CartProvider>
             <WishlistProvider>
+              <PageViewTracker />
               <Header />
               <main>{children}</main>
               <Footer />

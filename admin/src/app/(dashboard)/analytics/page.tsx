@@ -1,16 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, useCallback } from "react";
 import {
   Users,
   Eye,
-  Clock,
-  MousePointer,
   Globe,
   Smartphone,
   Monitor,
-  ArrowUpRight,
   TrendingUp,
+  RefreshCw,
+  Loader2,
 } from "lucide-react";
 import {
   AreaChart,
@@ -38,51 +37,68 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Button } from "@/components/ui/button";
 import StatsCard from "@/components/admin/StatsCard";
 import { formatNumber } from "@/lib/utils";
+import api from "@/lib/api";
 
-const trafficData = [
-  { date: "Jan 1", visitors: 1245, pageViews: 4523, sessions: 2134 },
-  { date: "Jan 2", visitors: 1089, pageViews: 3987, sessions: 1876 },
-  { date: "Jan 3", visitors: 1567, pageViews: 5678, sessions: 2890 },
-  { date: "Jan 4", visitors: 1423, pageViews: 5123, sessions: 2567 },
-  { date: "Jan 5", visitors: 1789, pageViews: 6432, sessions: 3123 },
-  { date: "Jan 6", visitors: 1654, pageViews: 5987, sessions: 2987 },
-  { date: "Jan 7", visitors: 2012, pageViews: 7234, sessions: 3567 },
-  { date: "Jan 8", visitors: 1923, pageViews: 6876, sessions: 3423 },
-  { date: "Jan 9", visitors: 2156, pageViews: 7654, sessions: 3789 },
-  { date: "Jan 10", visitors: 2345, pageViews: 8234, sessions: 4123 },
-  { date: "Jan 11", visitors: 2189, pageViews: 7987, sessions: 3876 },
-  { date: "Jan 12", visitors: 2567, pageViews: 8987, sessions: 4345 },
-  { date: "Jan 13", visitors: 2789, pageViews: 9543, sessions: 4567 },
-  { date: "Jan 14", visitors: 2654, pageViews: 9123, sessions: 4234 },
-  { date: "Jan 15", visitors: 2923, pageViews: 10234, sessions: 4876 },
-];
+const COLORS = ["#6366f1", "#10b981", "#f59e0b", "#ec4899", "#06b6d4", "#8b5cf6", "#f97316", "#14b8a6"];
 
-const deviceData = [
-  { name: "Desktop", value: 58, color: "#6366f1" },
-  { name: "Mobile", value: 35, color: "#10b981" },
-  { name: "Tablet", value: 7, color: "#f59e0b" },
-];
-
-const topPages = [
-  { page: "/", views: 12456, bounceRate: 32 },
-  { page: "/products", views: 8923, bounceRate: 28 },
-  { page: "/products/silk-extensions-20", views: 6543, bounceRate: 22 },
-  { page: "/collections/new-arrivals", views: 5432, bounceRate: 35 },
-  { page: "/blogs/hair-care-tips", views: 4321, bounceRate: 40 },
-];
-
-const referrerData = [
-  { source: "Google", visitors: 3456, percentage: 35 },
-  { source: "Instagram", visitors: 2345, percentage: 24 },
-  { source: "Direct", visitors: 1987, percentage: 20 },
-  { source: "Facebook", visitors: 1234, percentage: 13 },
-  { source: "Pinterest", visitors: 789, percentage: 8 },
-];
+function dateRangeToParams(period: string) {
+  const now = new Date();
+  const to = now.toISOString().split("T")[0];
+  let from: string;
+  if (period === "7d") from = new Date(now.getTime() - 7 * 86400000).toISOString().split("T")[0];
+  else if (period === "90d") from = new Date(now.getTime() - 90 * 86400000).toISOString().split("T")[0];
+  else from = new Date(now.getTime() - 30 * 86400000).toISOString().split("T")[0];
+  return { dateFrom: from, dateTo: to };
+}
 
 export default function AnalyticsPage() {
   const [period, setPeriod] = useState("30d");
+  const [data, setData] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const fetchData = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const params = dateRangeToParams(period);
+      const res = await api.getTrafficAnalytics(params);
+      setData((res as any).data || res);
+    } catch (e: any) {
+      setError(e?.message || "Failed to load analytics");
+    } finally {
+      setLoading(false);
+    }
+  }, [period]);
+
+  useEffect(() => { fetchData(); }, [fetchData]);
+
+  const summary = data?.summary || { totalVisitors: 0, totalPageViews: 0, viewsChange: 0 };
+  const traffic = data?.trafficOverTime || [];
+  const topPages = data?.topPages || [];
+  const referrers = data?.referrers || [];
+  const devices = data?.devices || [];
+  const browsers = data?.browsers || [];
+
+  if (loading && !data) {
+    return (
+      <div className="flex items-center justify-center h-96">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="flex flex-col items-center justify-center h-96 gap-4">
+        <p className="text-destructive">{error}</p>
+        <Button onClick={fetchData} variant="outline"><RefreshCw className="mr-2 h-4 w-4" /> Retry</Button>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -91,45 +107,28 @@ export default function AnalyticsPage() {
           <h1 className="text-2xl font-bold tracking-tight">Analytics</h1>
           <p className="text-muted-foreground">Website traffic and user behavior</p>
         </div>
-        <Select value={period} onValueChange={setPeriod}>
-          <SelectTrigger className="w-[160px]">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="7d">Last 7 days</SelectItem>
-            <SelectItem value="30d">Last 30 days</SelectItem>
-            <SelectItem value="90d">Last 90 days</SelectItem>
-          </SelectContent>
-        </Select>
+        <div className="flex items-center gap-2">
+          <Select value={period} onValueChange={setPeriod}>
+            <SelectTrigger className="w-[160px]">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="7d">Last 7 days</SelectItem>
+              <SelectItem value="30d">Last 30 days</SelectItem>
+              <SelectItem value="90d">Last 90 days</SelectItem>
+            </SelectContent>
+          </Select>
+          <Button variant="outline" size="icon" onClick={fetchData} disabled={loading}>
+            <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+          </Button>
+        </div>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatsCard
-          title="Total Visitors"
-          value={28923}
-          change={15.3}
-          icon={Users}
-        />
-        <StatsCard
-          title="Page Views"
-          value={98456}
-          change={12.8}
-          icon={Eye}
-        />
-        <StatsCard
-          title="Avg. Session"
-          value="4:32"
-          change={5.2}
-          icon={Clock}
-          format={false}
-        />
-        <StatsCard
-          title="Bounce Rate"
-          value="32.4%"
-          change={-3.1}
-          icon={MousePointer}
-          format={false}
-        />
+        <StatsCard title="Total Visitors" value={summary.totalVisitors} change={summary.viewsChange} icon={Users} />
+        <StatsCard title="Page Views" value={summary.totalPageViews} icon={Eye} />
+        <StatsCard title="Top Pages" value={topPages.length} icon={Globe} />
+        <StatsCard title="Referrer Sources" value={referrers.length} icon={TrendingUp} />
       </div>
 
       <Tabs defaultValue="overview" className="space-y-6">
@@ -142,12 +141,10 @@ export default function AnalyticsPage() {
 
         <TabsContent value="overview" className="space-y-6">
           <Card>
-            <CardHeader>
-              <CardTitle>Traffic Overview</CardTitle>
-            </CardHeader>
+            <CardHeader><CardTitle>Traffic Overview</CardTitle></CardHeader>
             <CardContent>
               <ResponsiveContainer width="100%" height={400}>
-                <AreaChart data={trafficData}>
+                <AreaChart data={traffic}>
                   <defs>
                     <linearGradient id="visitorsGrad" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="5%" stopColor="#6366f1" stopOpacity={0.3} />
@@ -159,34 +156,12 @@ export default function AnalyticsPage() {
                     </linearGradient>
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-                  <XAxis dataKey="date" stroke="#9ca3af" fontSize={12} />
+                  <XAxis dataKey="date" stroke="#9ca3af" fontSize={12} tickFormatter={(v: string) => v.slice(5)} />
                   <YAxis stroke="#9ca3af" fontSize={12} />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: "white",
-                      border: "1px solid #e5e7eb",
-                      borderRadius: "8px",
-                    }}
-                  />
+                  <Tooltip contentStyle={{ backgroundColor: "white", border: "1px solid #e5e7eb", borderRadius: "8px" }} />
                   <Legend />
-                  <Area
-                    type="monotone"
-                    dataKey="visitors"
-                    stroke="#6366f1"
-                    strokeWidth={2}
-                    fillOpacity={1}
-                    fill="url(#visitorsGrad)"
-                    name="Visitors"
-                  />
-                  <Area
-                    type="monotone"
-                    dataKey="pageViews"
-                    stroke="#10b981"
-                    strokeWidth={2}
-                    fillOpacity={1}
-                    fill="url(#pageViewsGrad)"
-                    name="Page Views"
-                  />
+                  <Area type="monotone" dataKey="visitors" stroke="#6366f1" strokeWidth={2} fillOpacity={1} fill="url(#visitorsGrad)" name="Visitors" />
+                  <Area type="monotone" dataKey="pageViews" stroke="#10b981" strokeWidth={2} fillOpacity={1} fill="url(#pageViewsGrad)" name="Page Views" />
                 </AreaChart>
               </ResponsiveContainer>
             </CardContent>
@@ -194,33 +169,16 @@ export default function AnalyticsPage() {
 
           <div className="grid gap-6 lg:grid-cols-2">
             <Card>
-              <CardHeader>
-                <CardTitle>Device Breakdown</CardTitle>
-              </CardHeader>
+              <CardHeader><CardTitle>Device Breakdown</CardTitle></CardHeader>
               <CardContent>
                 <ResponsiveContainer width="100%" height={300}>
                   <PieChart>
-                    <Pie
-                      data={deviceData}
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={70}
-                      outerRadius={100}
-                      paddingAngle={5}
-                      dataKey="value"
-                    >
-                      {deviceData.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={entry.color} />
+                    <Pie data={devices} cx="50%" cy="50%" innerRadius={70} outerRadius={100} paddingAngle={5} dataKey="value">
+                      {devices.map((_: any, index: number) => (
+                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                       ))}
                     </Pie>
-                    <Tooltip
-                      contentStyle={{
-                        backgroundColor: "white",
-                        border: "1px solid #e5e7eb",
-                        borderRadius: "8px",
-                      }}
-                      formatter={(value: number) => [`${value}%`, "Share"]}
-                    />
+                    <Tooltip contentStyle={{ backgroundColor: "white", border: "1px solid #e5e7eb", borderRadius: "8px" }} formatter={(value: number) => [`${value}%`, "Share"]} />
                     <Legend />
                   </PieChart>
                 </ResponsiveContainer>
@@ -228,29 +186,15 @@ export default function AnalyticsPage() {
             </Card>
 
             <Card>
-              <CardHeader>
-                <CardTitle>Sessions Over Time</CardTitle>
-              </CardHeader>
+              <CardHeader><CardTitle>Sessions Over Time</CardTitle></CardHeader>
               <CardContent>
                 <ResponsiveContainer width="100%" height={300}>
-                  <LineChart data={trafficData}>
+                  <LineChart data={traffic}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-                    <XAxis dataKey="date" stroke="#9ca3af" fontSize={12} />
+                    <XAxis dataKey="date" stroke="#9ca3af" fontSize={12} tickFormatter={(v: string) => v.slice(5)} />
                     <YAxis stroke="#9ca3af" fontSize={12} />
-                    <Tooltip
-                      contentStyle={{
-                        backgroundColor: "white",
-                        border: "1px solid #e5e7eb",
-                        borderRadius: "8px",
-                      }}
-                    />
-                    <Line
-                      type="monotone"
-                      dataKey="sessions"
-                      stroke="#8b5cf6"
-                      strokeWidth={2}
-                      dot={{ fill: "#8b5cf6" }}
-                    />
+                    <Tooltip contentStyle={{ backgroundColor: "white", border: "1px solid #e5e7eb", borderRadius: "8px" }} />
+                    <Line type="monotone" dataKey="sessions" stroke="#8b5cf6" strokeWidth={2} dot={false} name="Sessions" />
                   </LineChart>
                 </ResponsiveContainer>
               </CardContent>
@@ -260,22 +204,19 @@ export default function AnalyticsPage() {
 
         <TabsContent value="pages" className="space-y-6">
           <Card>
-            <CardHeader>
-              <CardTitle>Top Pages</CardTitle>
-            </CardHeader>
+            <CardHeader><CardTitle>Top Pages</CardTitle></CardHeader>
             <CardContent>
               <div className="space-y-4">
-                {topPages.map((page, index) => (
+                {topPages.length === 0 && <p className="text-muted-foreground text-sm">No page data yet</p>}
+                {topPages.map((page: any, index: number) => (
                   <div key={page.page} className="flex items-center gap-4">
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-medium">
-                      {index + 1}
-                    </span>
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-medium">{index + 1}</span>
                     <div className="flex-1 min-w-0">
                       <p className="font-mono text-sm font-medium">{page.page}</p>
                     </div>
                     <div className="flex items-center gap-6 text-sm">
                       <span className="text-muted-foreground">{formatNumber(page.views)} views</span>
-                      <span className="text-muted-foreground">{page.bounceRate}% bounce</span>
+                      <span className="text-muted-foreground">{formatNumber(page.uniqueVisitors)} unique</span>
                     </div>
                   </div>
                 ))}
@@ -286,24 +227,18 @@ export default function AnalyticsPage() {
 
         <TabsContent value="referrers" className="space-y-6">
           <Card>
-            <CardHeader>
-              <CardTitle>Traffic Sources</CardTitle>
-            </CardHeader>
+            <CardHeader><CardTitle>Traffic Sources</CardTitle></CardHeader>
             <CardContent>
               <div className="space-y-4">
-                {referrerData.map((ref) => (
+                {referrers.length === 0 && <p className="text-muted-foreground text-sm">No referrer data yet</p>}
+                {referrers.map((ref: any) => (
                   <div key={ref.source} className="space-y-2">
                     <div className="flex items-center justify-between">
                       <span className="font-medium">{ref.source}</span>
-                      <span className="text-sm text-muted-foreground">
-                        {formatNumber(ref.visitors)} visitors ({ref.percentage}%)
-                      </span>
+                      <span className="text-sm text-muted-foreground">{formatNumber(ref.visitors)} visitors ({ref.percentage}%)</span>
                     </div>
                     <div className="h-2 rounded-full bg-muted">
-                      <div
-                        className="h-full rounded-full bg-primary"
-                        style={{ width: `${ref.percentage}%` }}
-                      />
+                      <div className="h-full rounded-full bg-primary" style={{ width: `${ref.percentage}%` }} />
                     </div>
                   </div>
                 ))}
@@ -314,45 +249,22 @@ export default function AnalyticsPage() {
 
         <TabsContent value="devices" className="space-y-6">
           <div className="grid gap-6 lg:grid-cols-3">
-            <Card>
-              <CardContent className="p-6">
-                <div className="flex items-center gap-4">
-                  <div className="rounded-lg bg-primary/10 p-3">
-                    <Monitor className="h-6 w-6 text-primary" />
+            {devices.map((device: any, i: number) => (
+              <Card key={device.name}>
+                <CardContent className="p-6">
+                  <div className="flex items-center gap-4">
+                    <div className={`rounded-lg p-3 ${i === 0 ? "bg-primary/10" : i === 1 ? "bg-green-100" : "bg-yellow-100"}`}>
+                      {i === 0 ? <Monitor className={`h-6 w-6 text-primary`} /> : <Smartphone className={`h-6 w-6 ${i === 1 ? "text-green-600" : "text-yellow-600"}`} />}
+                    </div>
+                    <div>
+                      <p className="text-2xl font-bold">{device.value}%</p>
+                      <p className="text-sm text-muted-foreground">{device.name}</p>
+                      <p className="text-xs text-muted-foreground">{formatNumber(device.count)} page views</p>
+                    </div>
                   </div>
-                  <div>
-                    <p className="text-2xl font-bold">58%</p>
-                    <p className="text-sm text-muted-foreground">Desktop</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardContent className="p-6">
-                <div className="flex items-center gap-4">
-                  <div className="rounded-lg bg-green-100 p-3">
-                    <Smartphone className="h-6 w-6 text-green-600" />
-                  </div>
-                  <div>
-                    <p className="text-2xl font-bold">35%</p>
-                    <p className="text-sm text-muted-foreground">Mobile</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardContent className="p-6">
-                <div className="flex items-center gap-4">
-                  <div className="rounded-lg bg-yellow-100 p-3">
-                    <Smartphone className="h-6 w-6 text-yellow-600" />
-                  </div>
-                  <div>
-                    <p className="text-2xl font-bold">7%</p>
-                    <p className="text-sm text-muted-foreground">Tablet</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
+                </CardContent>
+              </Card>
+            ))}
           </div>
         </TabsContent>
       </Tabs>

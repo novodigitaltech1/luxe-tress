@@ -1,14 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, useCallback } from "react";
 import {
   DollarSign,
   ShoppingBag,
   Users,
   Package,
   TrendingUp,
-  TrendingDown,
   Download,
+  RefreshCw,
+  Loader2,
 } from "lucide-react";
 import {
   AreaChart,
@@ -39,54 +40,118 @@ import {
 } from "@/components/ui/select";
 import { formatCurrency, formatNumber } from "@/lib/utils";
 import StatsCard from "@/components/admin/StatsCard";
+import api from "@/lib/api";
 
-const salesData = [
-  { date: "Jan 1", revenue: 4200, orders: 28, avgOrder: 150 },
-  { date: "Jan 2", revenue: 3800, orders: 24, avgOrder: 158 },
-  { date: "Jan 3", revenue: 5100, orders: 35, avgOrder: 146 },
-  { date: "Jan 4", revenue: 4600, orders: 30, avgOrder: 153 },
-  { date: "Jan 5", revenue: 6200, orders: 42, avgOrder: 148 },
-  { date: "Jan 6", revenue: 5800, orders: 38, avgOrder: 153 },
-  { date: "Jan 7", revenue: 7200, orders: 48, avgOrder: 150 },
-  { date: "Jan 8", revenue: 6800, orders: 44, avgOrder: 155 },
-  { date: "Jan 9", revenue: 7500, orders: 50, avgOrder: 150 },
-  { date: "Jan 10", revenue: 8200, orders: 55, avgOrder: 149 },
-  { date: "Jan 11", revenue: 7900, orders: 52, avgOrder: 152 },
-  { date: "Jan 12", revenue: 8800, orders: 58, avgOrder: 152 },
-  { date: "Jan 13", revenue: 9200, orders: 62, avgOrder: 148 },
-  { date: "Jan 14", revenue: 8500, orders: 56, avgOrder: 152 },
-  { date: "Jan 15", revenue: 9800, orders: 65, avgOrder: 151 },
-];
+const COLORS = ["#6366f1", "#10b981", "#f59e0b", "#ec4899", "#06b6d4", "#8b5cf6", "#f97316", "#14b8a6"];
 
-const categoryData = [
-  { name: "Hair Extensions", value: 42, color: "#6366f1" },
-  { name: "Frontals", value: 25, color: "#10b981" },
-  { name: "Closures", value: 15, color: "#f59e0b" },
-  { name: "Wigs", value: 12, color: "#ec4899" },
-  { name: "Clip-ins", value: 6, color: "#06b6d4" },
-];
-
-const topProductsData = [
-  { name: "Silk Extensions 20\"", sales: 342 },
-  { name: "Body Wave 18\"", sales: 289 },
-  { name: "Deep Curly Frontal", sales: 256 },
-  { name: "Straight Closure", sales: 234 },
-  { name: "Kinky Clip-ins", sales: 198 },
-  { name: "Wavy Bundles", sales: 176 },
-];
-
-const customerData = [
-  { month: "Jul", new: 45, returning: 120 },
-  { month: "Aug", new: 52, returning: 135 },
-  { month: "Sep", new: 48, returning: 142 },
-  { month: "Oct", new: 61, returning: 158 },
-  { month: "Nov", new: 55, returning: 165 },
-  { month: "Dec", new: 72, returning: 180 },
-  { month: "Jan", new: 68, returning: 195 },
-];
+function dateRangeToParams(period: string) {
+  const now = new Date();
+  const to = now.toISOString().split("T")[0];
+  let from: string;
+  let groupBy: string;
+  if (period === "7d") { from = new Date(now.getTime() - 7 * 86400000).toISOString().split("T")[0]; groupBy = "day"; }
+  else if (period === "90d") { from = new Date(now.getTime() - 90 * 86400000).toISOString().split("T")[0]; groupBy = "day"; }
+  else if (period === "12m") { from = new Date(now.getTime() - 365 * 86400000).toISOString().split("T")[0]; groupBy = "month"; }
+  else { from = new Date(now.getTime() - 30 * 86400000).toISOString().split("T")[0]; groupBy = "day"; }
+  return { dateFrom: from, dateTo: to, groupBy };
+}
 
 export default function ReportsPage() {
   const [dateRange, setDateRange] = useState("30d");
+  const [dashboard, setDashboard] = useState<any>(null);
+  const [sales, setSales] = useState<any>(null);
+  const [products, setProducts] = useState<any>(null);
+  const [users, setUsers] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const fetchData = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const params = dateRangeToParams(dateRange);
+      const [dashRes, salesRes, prodRes, userRes] = await Promise.all([
+        api.getDashboardStats({ dateFrom: params.dateFrom, dateTo: params.dateTo }),
+        api.getSalesData({ dateFrom: params.dateFrom, dateTo: params.dateTo, groupBy: params.groupBy }),
+        api.getProductAnalytics({ dateFrom: params.dateFrom, dateTo: params.dateTo }),
+        api.getUserAnalytics(),
+      ]);
+      setDashboard((dashRes as any).data || dashRes);
+      setSales((salesRes as any).data || salesRes);
+      setProducts((prodRes as any).data || prodRes);
+      setUsers((userRes as any).data || userRes);
+    } catch (e: any) {
+      setError(e?.message || "Failed to load reports");
+    } finally {
+      setLoading(false);
+    }
+  }, [dateRange]);
+
+  useEffect(() => { fetchData(); }, [fetchData]);
+
+  const handleExport = async () => {
+    try {
+      const csv = await api.exportProducts();
+      const blob = new Blob([csv], { type: "text/csv" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "products-report.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch {}
+  };
+
+  if (loading && !dashboard) {
+    return (
+      <div className="flex items-center justify-center h-96">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="flex flex-col items-center justify-center h-96 gap-4">
+        <p className="text-destructive">{error}</p>
+        <Button onClick={fetchData} variant="outline"><RefreshCw className="mr-2 h-4 w-4" /> Retry</Button>
+      </div>
+    );
+  }
+
+  const revenue = dashboard?.revenue?.total || 0;
+  const totalOrders = dashboard?.orders?.total || 0;
+  const totalCustomers = dashboard?.customers?.total || 0;
+  const avgOrderValue = totalOrders > 0 ? revenue / totalOrders : 0;
+
+  const salesData = sales?.data || [];
+  const topSelling = products?.topSelling || [];
+  const categoryBreakdown = products?.categoryBreakdown || [];
+  const totalCategoryRevenue = categoryBreakdown.reduce((s: number, c: any) => s + (c.revenue || 0), 0);
+
+  const topProductsData = topSelling.slice(0, 8).map((item: any) => ({
+    name: item.product?.name || "Unknown",
+    sales: item.totalSold || 0,
+    revenue: item.totalRevenue || 0,
+  }));
+
+  const categoryData = categoryBreakdown.map((cat: any, i: number) => ({
+    name: cat.name || "Unknown",
+    value: totalCategoryRevenue > 0 ? Math.round((cat.revenue / totalCategoryRevenue) * 100) : 0,
+    revenue: cat.revenue || 0,
+    color: COLORS[i % COLORS.length],
+  }));
+
+  const salesChartData = salesData.map((item: any) => ({
+    date: item.date,
+    revenue: item.revenue || 0,
+    orders: item.count || 0,
+    avgOrder: item.count > 0 ? Math.round(item.revenue / item.count) : 0,
+  }));
+
+  const customerData = users
+    ? [{ month: "All", new: users.newUsersThisMonth || 0, returning: (users.totalUsers || 0) - (users.newUsersThisMonth || 0) }]
+    : [];
 
   return (
     <div className="space-y-6">
@@ -107,7 +172,10 @@ export default function ReportsPage() {
               <SelectItem value="12m">Last 12 months</SelectItem>
             </SelectContent>
           </Select>
-          <Button variant="outline">
+          <Button variant="outline" size="icon" onClick={fetchData} disabled={loading}>
+            <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+          </Button>
+          <Button variant="outline" onClick={handleExport}>
             <Download className="mr-2 h-4 w-4" />
             Export
           </Button>
@@ -115,33 +183,10 @@ export default function ReportsPage() {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatsCard
-          title="Revenue"
-          value={156420}
-          change={12.5}
-          icon={DollarSign}
-          prefix="$"
-        />
-        <StatsCard
-          title="Orders"
-          value={1842}
-          change={8.3}
-          icon={ShoppingBag}
-        />
-        <StatsCard
-          title="Customers"
-          value={892}
-          change={15.2}
-          icon={Users}
-        />
-        <StatsCard
-          title="Avg. Order Value"
-          value={84.92}
-          change={-2.1}
-          icon={TrendingUp}
-          prefix="$"
-          format={false}
-        />
+        <StatsCard title="Revenue" value={revenue} change={dashboard?.revenue?.lastMonth > 0 ? Math.round(((dashboard.revenue.thisMonth - dashboard.revenue.lastMonth) / dashboard.revenue.lastMonth) * 1000) / 10 : undefined} icon={DollarSign} prefix="$" />
+        <StatsCard title="Orders" value={totalOrders} icon={ShoppingBag} />
+        <StatsCard title="Customers" value={totalCustomers} icon={Users} />
+        <StatsCard title="Avg. Order Value" value={avgOrderValue} icon={TrendingUp} prefix="$" format={false} />
       </div>
 
       <Tabs defaultValue="revenue" className="space-y-6">
@@ -154,176 +199,166 @@ export default function ReportsPage() {
 
         <TabsContent value="revenue" className="space-y-6">
           <Card>
-            <CardHeader>
-              <CardTitle>Revenue Over Time</CardTitle>
-            </CardHeader>
+            <CardHeader><CardTitle>Revenue Over Time</CardTitle></CardHeader>
             <CardContent>
-              <ResponsiveContainer width="100%" height={400}>
-                <AreaChart data={salesData}>
-                  <defs>
-                    <linearGradient id="revGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#6366f1" stopOpacity={0.3} />
-                      <stop offset="95%" stopColor="#6366f1" stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-                  <XAxis dataKey="date" stroke="#9ca3af" fontSize={12} />
-                  <YAxis stroke="#9ca3af" fontSize={12} />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: "white",
-                      border: "1px solid #e5e7eb",
-                      borderRadius: "8px",
-                    }}
-                    formatter={(value: number) => [`$${value.toLocaleString()}`, "Revenue"]}
-                  />
-                  <Area
-                    type="monotone"
-                    dataKey="revenue"
-                    stroke="#6366f1"
-                    strokeWidth={2}
-                    fillOpacity={1}
-                    fill="url(#revGrad)"
-                  />
-                </AreaChart>
-              </ResponsiveContainer>
+              {salesChartData.length === 0 ? (
+                <p className="text-muted-foreground text-sm py-8 text-center">No sales data for this period</p>
+              ) : (
+                <ResponsiveContainer width="100%" height={400}>
+                  <AreaChart data={salesChartData}>
+                    <defs>
+                      <linearGradient id="revGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#6366f1" stopOpacity={0.3} />
+                        <stop offset="95%" stopColor="#6366f1" stopOpacity={0} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+                    <XAxis dataKey="date" stroke="#9ca3af" fontSize={12} tickFormatter={(v: string) => v.slice(5)} />
+                    <YAxis stroke="#9ca3af" fontSize={12} />
+                    <Tooltip contentStyle={{ backgroundColor: "white", border: "1px solid #e5e7eb", borderRadius: "8px" }} formatter={(value: number) => [`$${value.toLocaleString()}`, "Revenue"]} />
+                    <Area type="monotone" dataKey="revenue" stroke="#6366f1" strokeWidth={2} fillOpacity={1} fill="url(#revGrad)" />
+                  </AreaChart>
+                </ResponsiveContainer>
+              )}
             </CardContent>
           </Card>
 
           <Card>
-            <CardHeader>
-              <CardTitle>Orders & Avg. Order Value</CardTitle>
-            </CardHeader>
+            <CardHeader><CardTitle>Orders & Avg. Order Value</CardTitle></CardHeader>
             <CardContent>
-              <ResponsiveContainer width="100%" height={350}>
-                <LineChart data={salesData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-                  <XAxis dataKey="date" stroke="#9ca3af" fontSize={12} />
-                  <YAxis yAxisId="left" stroke="#9ca3af" fontSize={12} />
-                  <YAxis yAxisId="right" orientation="right" stroke="#9ca3af" fontSize={12} />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: "white",
-                      border: "1px solid #e5e7eb",
-                      borderRadius: "8px",
-                    }}
-                  />
-                  <Legend />
-                  <Line yAxisId="left" type="monotone" dataKey="orders" stroke="#10b981" strokeWidth={2} name="Orders" />
-                  <Line yAxisId="right" type="monotone" dataKey="avgOrder" stroke="#f59e0b" strokeWidth={2} name="Avg Order ($)" />
-                </LineChart>
-              </ResponsiveContainer>
+              {salesChartData.length === 0 ? (
+                <p className="text-muted-foreground text-sm py-8 text-center">No data for this period</p>
+              ) : (
+                <ResponsiveContainer width="100%" height={350}>
+                  <LineChart data={salesChartData}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+                    <XAxis dataKey="date" stroke="#9ca3af" fontSize={12} tickFormatter={(v: string) => v.slice(5)} />
+                    <YAxis yAxisId="left" stroke="#9ca3af" fontSize={12} />
+                    <YAxis yAxisId="right" orientation="right" stroke="#9ca3af" fontSize={12} />
+                    <Tooltip contentStyle={{ backgroundColor: "white", border: "1px solid #e5e7eb", borderRadius: "8px" }} />
+                    <Legend />
+                    <Line yAxisId="left" type="monotone" dataKey="orders" stroke="#10b981" strokeWidth={2} name="Orders" dot={false} />
+                    <Line yAxisId="right" type="monotone" dataKey="avgOrder" stroke="#f59e0b" strokeWidth={2} name="Avg Order ($)" dot={false} />
+                  </LineChart>
+                </ResponsiveContainer>
+              )}
             </CardContent>
           </Card>
         </TabsContent>
 
         <TabsContent value="products" className="space-y-6">
           <Card>
-            <CardHeader>
-              <CardTitle>Top Selling Products</CardTitle>
-            </CardHeader>
+            <CardHeader><CardTitle>Top Selling Products</CardTitle></CardHeader>
             <CardContent>
-              <ResponsiveContainer width="100%" height={400}>
-                <BarChart data={topProductsData} layout="vertical">
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-                  <XAxis type="number" stroke="#9ca3af" fontSize={12} />
-                  <YAxis dataKey="name" type="category" stroke="#9ca3af" fontSize={12} width={130} />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: "white",
-                      border: "1px solid #e5e7eb",
-                      borderRadius: "8px",
-                    }}
-                  />
-                  <Bar dataKey="sales" fill="#6366f1" radius={[0, 4, 4, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
+              {topProductsData.length === 0 ? (
+                <p className="text-muted-foreground text-sm py-8 text-center">No product data yet</p>
+              ) : (
+                <ResponsiveContainer width="100%" height={400}>
+                  <BarChart data={topProductsData} layout="vertical">
+                    <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+                    <XAxis type="number" stroke="#9ca3af" fontSize={12} />
+                    <YAxis dataKey="name" type="category" stroke="#9ca3af" fontSize={12} width={180} />
+                    <Tooltip contentStyle={{ backgroundColor: "white", border: "1px solid #e5e7eb", borderRadius: "8px" }} formatter={(value: number) => [value, "Units Sold"]} />
+                    <Bar dataKey="sales" fill="#6366f1" radius={[0, 4, 4, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              )}
             </CardContent>
           </Card>
         </TabsContent>
 
         <TabsContent value="customers" className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>New vs Returning Customers</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <ResponsiveContainer width="100%" height={400}>
-                <BarChart data={customerData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-                  <XAxis dataKey="month" stroke="#9ca3af" fontSize={12} />
-                  <YAxis stroke="#9ca3af" fontSize={12} />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: "white",
-                      border: "1px solid #e5e7eb",
-                      borderRadius: "8px",
-                    }}
-                  />
-                  <Legend />
-                  <Bar dataKey="new" fill="#6366f1" name="New Customers" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="returning" fill="#10b981" name="Returning Customers" radius={[4, 4, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            </CardContent>
-          </Card>
+          <div className="grid gap-6 lg:grid-cols-2">
+            <Card>
+              <CardHeader><CardTitle>Customer Overview</CardTitle></CardHeader>
+              <CardContent>
+                <div className="space-y-6">
+                  <div className="flex items-center justify-between p-4 border rounded-lg">
+                    <div>
+                      <p className="text-sm text-muted-foreground">Total Customers</p>
+                      <p className="text-3xl font-bold">{formatNumber(users?.totalUsers || 0)}</p>
+                    </div>
+                    <Users className="h-8 w-8 text-primary" />
+                  </div>
+                  <div className="flex items-center justify-between p-4 border rounded-lg">
+                    <div>
+                      <p className="text-sm text-muted-foreground">New This Month</p>
+                      <p className="text-3xl font-bold">{formatNumber(users?.newUsersThisMonth || 0)}</p>
+                    </div>
+                    <TrendingUp className="h-8 w-8 text-green-600" />
+                  </div>
+                  <div className="flex items-center justify-between p-4 border rounded-lg">
+                    <div>
+                      <p className="text-sm text-muted-foreground">Conversion Rate</p>
+                      <p className="text-3xl font-bold">{(users?.conversionRate || 0).toFixed(1)}%</p>
+                    </div>
+                    <Package className="h-8 w-8 text-blue-600" />
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader><CardTitle>Top Customers</CardTitle></CardHeader>
+              <CardContent>
+                <div className="space-y-3">
+                  {(users?.topCustomers || []).slice(0, 8).map((customer: any, i: number) => (
+                    <div key={customer.id} className="flex items-center gap-3">
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-medium">{i + 1}</span>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium truncate">{customer.firstName} {customer.lastName}</p>
+                        <p className="text-xs text-muted-foreground">{customer.orderCount} orders</p>
+                      </div>
+                      <span className="text-sm font-medium">{formatCurrency(customer.totalSpent)}</span>
+                    </div>
+                  ))}
+                  {(!users?.topCustomers || users.topCustomers.length === 0) && (
+                    <p className="text-muted-foreground text-sm text-center py-4">No customer data yet</p>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
         </TabsContent>
 
         <TabsContent value="categories" className="space-y-6">
           <div className="grid gap-6 lg:grid-cols-2">
             <Card>
-              <CardHeader>
-                <CardTitle>Sales by Category</CardTitle>
-              </CardHeader>
+              <CardHeader><CardTitle>Sales by Category</CardTitle></CardHeader>
               <CardContent>
-                <ResponsiveContainer width="100%" height={350}>
-                  <PieChart>
-                    <Pie
-                      data={categoryData}
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={80}
-                      outerRadius={120}
-                      paddingAngle={5}
-                      dataKey="value"
-                    >
-                      {categoryData.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={entry.color} />
-                      ))}
-                    </Pie>
-                    <Tooltip
-                      contentStyle={{
-                        backgroundColor: "white",
-                        border: "1px solid #e5e7eb",
-                        borderRadius: "8px",
-                      }}
-                      formatter={(value: number) => [`${value}%`, "Share"]}
-                    />
-                    <Legend />
-                  </PieChart>
-                </ResponsiveContainer>
+                {categoryData.length === 0 ? (
+                  <p className="text-muted-foreground text-sm py-8 text-center">No category data yet</p>
+                ) : (
+                  <ResponsiveContainer width="100%" height={350}>
+                    <PieChart>
+                      <Pie data={categoryData} cx="50%" cy="50%" innerRadius={80} outerRadius={120} paddingAngle={5} dataKey="value">
+                        {categoryData.map((entry: any, index: number) => (
+                          <Cell key={`cell-${index}`} fill={entry.color} />
+                        ))}
+                      </Pie>
+                      <Tooltip contentStyle={{ backgroundColor: "white", border: "1px solid #e5e7eb", borderRadius: "8px" }} formatter={(value: number) => [`${value}%`, "Share"]} />
+                      <Legend />
+                    </PieChart>
+                  </ResponsiveContainer>
+                )}
               </CardContent>
             </Card>
 
             <Card>
-              <CardHeader>
-                <CardTitle>Category Breakdown</CardTitle>
-              </CardHeader>
+              <CardHeader><CardTitle>Category Breakdown</CardTitle></CardHeader>
               <CardContent className="space-y-4">
-                {categoryData.map((cat) => (
+                {categoryData.map((cat: any) => (
                   <div key={cat.name}>
                     <div className="flex items-center justify-between mb-1">
                       <span className="text-sm font-medium">{cat.name}</span>
-                      <span className="text-sm text-muted-foreground">{cat.value}%</span>
+                      <span className="text-sm text-muted-foreground">{cat.value}% — {formatCurrency(cat.revenue)}</span>
                     </div>
                     <div className="h-2 rounded-full bg-muted">
-                      <div
-                        className="h-full rounded-full"
-                        style={{ width: `${cat.value}%`, backgroundColor: cat.color }}
-                      />
+                      <div className="h-full rounded-full" style={{ width: `${cat.value}%`, backgroundColor: cat.color }} />
                     </div>
                   </div>
                 ))}
+                {categoryData.length === 0 && <p className="text-muted-foreground text-sm">No category data yet</p>}
               </CardContent>
             </Card>
           </div>

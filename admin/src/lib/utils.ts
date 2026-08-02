@@ -70,20 +70,23 @@ export function generateOrderNumber(): string {
 export function getStatusColor(status: string): string {
   const colors: Record<string, string> = {
     pending: "bg-yellow-100 text-yellow-800",
-    processing: "bg-blue-100 text-blue-800",
+    confirmed: "bg-blue-100 text-blue-800",
+    processing: "bg-indigo-100 text-indigo-800",
     shipped: "bg-purple-100 text-purple-800",
-    delivered: "bg-green-100 text-green-800",
+    delivered: "bg-emerald-100 text-emerald-800",
     cancelled: "bg-red-100 text-red-800",
+    returned: "bg-orange-100 text-orange-800",
     refunded: "bg-orange-100 text-orange-800",
-    paid: "bg-green-100 text-green-800",
+    paid: "bg-emerald-100 text-emerald-800",
+    pending_payment: "bg-yellow-100 text-yellow-800",
     failed: "bg-red-100 text-red-800",
-    active: "bg-green-100 text-green-800",
+    active: "bg-emerald-100 text-emerald-800",
     draft: "bg-gray-100 text-gray-800",
     archived: "bg-gray-100 text-gray-500",
-    approved: "bg-green-100 text-green-800",
+    approved: "bg-emerald-100 text-emerald-800",
     rejected: "bg-red-100 text-red-800",
   };
-  return colors[status] || "bg-gray-100 text-gray-800";
+  return colors[status.toLowerCase()] || "bg-gray-100 text-gray-800";
 }
 
 export function getInitials(name: string): string {

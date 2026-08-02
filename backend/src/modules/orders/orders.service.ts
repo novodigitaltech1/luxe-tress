@@ -1,12 +1,12 @@
 import {
   Injectable,
   NotFoundException,
-  ConflictException,
   BadRequestException,
   Logger,
 } from '@nestjs/common';
 import { PrismaService } from '../../database/prisma.service';
 import { RedisService } from '../../database/redis.service';
+import { EmailService } from '../email/email.service';
 import { CACHE_TTL } from '@luxe-tress/shared';
 import { Prisma, OrderStatus, PaymentStatus, PaymentMethod } from '@prisma/client';
 import { CreateOrderDto } from './dto/create-order.dto';
@@ -18,6 +18,7 @@ export class OrdersService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly redis: RedisService,
+    private readonly email: EmailService,
   ) {}
 
   async findAll(params: {
@@ -127,10 +128,7 @@ export class OrdersService {
         },
         shippingAddress: true,
         billingAddress: true,
-        payments: true,
-        statusHistory: {
-          orderBy: { createdAt: 'desc' },
-        },
+        payment: true,
       },
     });
 
@@ -160,7 +158,7 @@ export class OrdersService {
           },
         },
         shippingAddress: true,
-        payments: true,
+        payment: true,
       },
     });
 
@@ -216,7 +214,7 @@ export class OrdersService {
         });
       }
 
-      return tx.order.create({
+      const createdOrder = await tx.order.create({
         data: {
           orderNumber,
           userId,
@@ -248,10 +246,49 @@ export class OrdersService {
           billingAddress: true,
         },
       });
+
+      for (const item of dto.items) {
+        const inventory = await tx.inventory.findUnique({
+          where: { productId: item.productId },
+        });
+        if (inventory && inventory.trackInventory) {
+          await tx.inventory.update({
+            where: { productId: item.productId },
+            data: { quantity: { decrement: item.quantity } },
+          });
+          await tx.inventoryMovement.create({
+            data: {
+              inventoryId: inventory.id,
+              type: 'SOLD',
+              quantity: -item.quantity,
+              referenceId: createdOrder.id,
+              referenceType: 'ORDER',
+            },
+          });
+        }
+      }
+
+      return createdOrder;
     });
 
     await this.redis.delPattern('orders:*');
+    await this.redis.delPattern('analytics:*');
     this.logger.log(`Order created: ${order.orderNumber}`);
+
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (user?.email) {
+      this.email.sendOrderConfirmation({
+        orderNumber: order.orderNumber,
+        email: user.email,
+        firstName: user.firstName || 'Customer',
+        items: order.items.map((i) => ({
+          name: (i as any).product?.name || 'Product',
+          quantity: i.quantity,
+          price: i.price,
+        })),
+        total: order.total,
+      }).catch((err) => this.logger.error(`Failed to send order email: ${err.message}`));
+    }
 
     return order;
   }
@@ -264,45 +301,146 @@ export class OrdersService {
     }
 
     const validTransitions: Record<OrderStatus, OrderStatus[]> = {
-      [OrderStatus.PENDING]: [OrderStatus.CONFIRMED, OrderStatus.CANCELLED],
+      [OrderStatus.PENDING]: [OrderStatus.CONFIRMED, OrderStatus.CANCELLED, OrderStatus.ON_HOLD],
       [OrderStatus.CONFIRMED]: [OrderStatus.PROCESSING, OrderStatus.CANCELLED],
-      [OrderStatus.PROCESSING]: [
-        OrderStatus.SHIPPED,
-        OrderStatus.CANCELLED,
-      ],
+      [OrderStatus.PROCESSING]: [OrderStatus.SHIPPED, OrderStatus.CANCELLED],
       [OrderStatus.SHIPPED]: [OrderStatus.DELIVERED, OrderStatus.RETURNED],
       [OrderStatus.DELIVERED]: [OrderStatus.RETURNED],
       [OrderStatus.CANCELLED]: [],
       [OrderStatus.RETURNED]: [OrderStatus.REFUNDED],
       [OrderStatus.REFUNDED]: [],
+      [OrderStatus.ON_HOLD]: [OrderStatus.CONFIRMED, OrderStatus.CANCELLED],
     };
 
-    if (!validTransitions[order.status].includes(status)) {
+    if (!validTransitions[order.status]?.includes(status)) {
       throw new BadRequestException(
         `Cannot transition from ${order.status} to ${status}`,
       );
     }
 
-    const [updatedOrder] = await this.prisma.$transaction([
-      this.prisma.order.update({
-        where: { id },
-        data: { status },
-        include: { user: { select: { id: true, email: true } } },
-      }),
-      this.prisma.orderStatusHistory.create({
-        data: {
-          orderId: id,
-          fromStatus: order.status,
-          toStatus: status,
-          note,
-        },
-      }),
-    ]);
+    const updateData: Prisma.OrderUpdateInput = { status };
+    if (status === OrderStatus.SHIPPED) {
+      updateData.shippedAt = new Date();
+    } else if (status === OrderStatus.DELIVERED) {
+      updateData.deliveredAt = new Date();
+    } else if (status === OrderStatus.CANCELLED) {
+      updateData.cancelledAt = new Date();
+      if (note) updateData.cancelReason = note;
+    }
+    if (note && status !== OrderStatus.CANCELLED) {
+      updateData.notes = note;
+    }
+
+    const updatedOrder = await this.prisma.order.update({
+      where: { id },
+      data: updateData,
+      include: {
+        user: { select: { id: true, email: true, firstName: true, lastName: true } },
+      },
+    });
+
+    if (status === OrderStatus.CANCELLED) {
+      const items = await this.prisma.orderItem.findMany({ where: { orderId: id } });
+      for (const item of items) {
+        const inventory = await this.prisma.inventory.findUnique({
+          where: { productId: item.productId },
+        });
+        if (inventory) {
+          await this.prisma.inventory.update({
+            where: { productId: item.productId },
+            data: { quantity: { increment: item.quantity } },
+          });
+          await this.prisma.inventoryMovement.create({
+            data: {
+              inventoryId: inventory.id,
+              type: 'RETURN',
+              quantity: item.quantity,
+              referenceId: id,
+              referenceType: 'ORDER_CANCEL',
+            },
+          });
+        }
+      }
+    }
 
     await this.redis.delPattern('orders:*');
+    await this.redis.delPattern('analytics:*');
     this.logger.log(`Order ${order.orderNumber} status: ${order.status} -> ${status}`);
 
+    const fullOrder = await this.prisma.order.findUnique({
+      where: { id },
+      include: { user: { select: { email: true, firstName: true } } },
+    });
+    if (fullOrder?.user?.email) {
+      const emailData = {
+        orderNumber: fullOrder.orderNumber,
+        email: fullOrder.user.email,
+        firstName: fullOrder.user.firstName || 'Customer',
+      };
+      if (status === OrderStatus.SHIPPED) {
+        this.email.sendOrderShipped({ ...emailData, trackingNumber: updatedOrder.trackingNumber || undefined, shippingCarrier: updatedOrder.shippingCarrier || undefined })
+          .catch((err) => this.logger.error(`Failed to send shipping email: ${err.message}`));
+      } else if (status === OrderStatus.DELIVERED) {
+        this.email.sendOrderDelivered(emailData)
+          .catch((err) => this.logger.error(`Failed to send delivery email: ${err.message}`));
+      }
+    }
+
     return updatedOrder;
+  }
+
+  async updatePaymentStatus(id: string, paymentStatus: PaymentStatus) {
+    const order = await this.prisma.order.findUnique({ where: { id } });
+
+    if (!order) {
+      throw new NotFoundException('Order not found');
+    }
+
+    const updatedOrder = await this.prisma.order.update({
+      where: { id },
+      data: { paymentStatus },
+      include: {
+        user: { select: { id: true, email: true, firstName: true, lastName: true } },
+        items: true,
+        shippingAddress: true,
+        payment: true,
+      },
+    });
+
+    await this.redis.delPattern('orders:*');
+    await this.redis.delPattern('analytics:*');
+    this.logger.log(`Order ${order.orderNumber} payment: ${order.paymentStatus} -> ${paymentStatus}`);
+
+    return updatedOrder;
+  }
+
+  async updateNotes(id: string, notes: string) {
+    const order = await this.prisma.order.findUnique({ where: { id } });
+
+    if (!order) {
+      throw new NotFoundException('Order not found');
+    }
+
+    const updatedOrder = await this.prisma.order.update({
+      where: { id },
+      data: { notes },
+      include: { user: { select: { id: true, email: true, firstName: true, lastName: true } } },
+    });
+
+    await this.redis.delPattern('orders:*');
+    return updatedOrder;
+  }
+
+  async bulkUpdateStatus(ids: string[], status: OrderStatus) {
+    const result = await this.prisma.order.updateMany({
+      where: { id: { in: ids } },
+      data: { status },
+    });
+
+    await this.redis.delPattern('orders:*');
+    await this.redis.delPattern('analytics:*');
+
+    return { updated: result.count, status };
   }
 
   async cancel(id: string, reason?: string) {
@@ -326,39 +464,38 @@ export class OrdersService {
       throw new BadRequestException('Cannot cancel shipped or delivered order');
     }
 
-    const [updatedOrder] = await this.prisma.$transaction([
-      this.prisma.order.update({
-        where: { id },
-        data: {
-          status: OrderStatus.CANCELLED,
-          cancelReason: reason,
-        },
-      }),
-      this.prisma.orderStatusHistory.create({
-        data: {
-          orderId: id,
-          fromStatus: order.status,
-          toStatus: OrderStatus.CANCELLED,
-          note: reason,
-        },
-      }),
-    ]);
+    const updatedOrder = await this.prisma.order.update({
+      where: { id },
+      data: {
+        status: OrderStatus.CANCELLED,
+        cancelReason: reason,
+        cancelledAt: new Date(),
+      },
+    });
 
     for (const item of order.items) {
-      if (item.variantId) {
-        await this.prisma.productVariant.update({
-          where: { id: item.variantId },
-          data: { stock: { increment: item.quantity } },
+      const inventory = await this.prisma.inventory.findUnique({
+        where: { productId: item.productId },
+      });
+      if (inventory) {
+        await this.prisma.inventory.update({
+          where: { productId: item.productId },
+          data: { quantity: { increment: item.quantity } },
         });
-      } else {
-        await this.prisma.product.update({
-          where: { id: item.productId },
-          data: { stock: { increment: item.quantity } },
+        await this.prisma.inventoryMovement.create({
+          data: {
+            inventoryId: inventory.id,
+            type: 'RETURN',
+            quantity: item.quantity,
+            referenceId: id,
+            referenceType: 'ORDER_CANCEL',
+          },
         });
       }
     }
 
     await this.redis.delPattern('orders:*');
+    await this.redis.delPattern('analytics:*');
     this.logger.log(`Order cancelled: ${order.orderNumber}`);
 
     return updatedOrder;
@@ -397,6 +534,56 @@ export class OrdersService {
         hasPreviousPage: page > 1,
       },
     };
+  }
+
+  async exportOrders(params: { status?: OrderStatus; dateFrom?: string; dateTo?: string }) {
+    const { status, dateFrom, dateTo } = params;
+
+    const where: Prisma.OrderWhereInput = {
+      ...(status && { status }),
+      ...(dateFrom && dateTo && {
+        createdAt: { gte: new Date(dateFrom), lte: new Date(dateTo) },
+      }),
+    };
+
+    const orders = await this.prisma.order.findMany({
+      where,
+      include: {
+        user: { select: { firstName: true, lastName: true, email: true } },
+        items: {
+          include: {
+            product: { select: { name: true } },
+          },
+        },
+        shippingAddress: true,
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    const rows = [
+      ['Order #', 'Date', 'Customer', 'Email', 'Status', 'Payment Status', 'Payment Method', 'Subtotal', 'Tax', 'Shipping', 'Total', 'Items', 'Shipping Address'],
+    ];
+
+    for (const order of orders) {
+      const addr = order.shippingAddress;
+      rows.push([
+        order.orderNumber,
+        new Date(order.createdAt).toISOString().split('T')[0],
+        `${order.user?.firstName || ''} ${order.user?.lastName || ''}`.trim(),
+        order.user?.email || '',
+        order.status,
+        order.paymentStatus,
+        order.paymentMethod || '',
+        String(order.subtotal),
+        String(order.taxAmount),
+        String(order.shippingAmount),
+        String(order.total),
+        order.items.map((i) => `${i.product?.name || 'Product'} x${i.quantity}`).join('; '),
+        addr ? `${addr.address1}, ${addr.city}, ${addr.state} ${addr.postalCode}` : '',
+      ]);
+    }
+
+    return rows;
   }
 
   private async generateOrderNumber(): Promise<string> {

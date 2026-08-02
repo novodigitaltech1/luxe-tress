@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { Users, Mail, Phone } from "lucide-react";
+import { Users, Mail, Phone, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import DataTable, { type Column } from "@/components/admin/DataTable";
@@ -19,7 +19,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import type { Customer } from "@/types";
-import api from "@/lib/api";
+import { api } from "@/lib/api";
 
 export default function CustomersPage() {
   const router = useRouter();
@@ -115,6 +115,16 @@ export default function CustomersPage() {
           <h1 className="text-2xl font-bold tracking-tight">Customers</h1>
           <p className="text-muted-foreground">Manage your customer base</p>
         </div>
+        <Button variant="outline" onClick={async () => {
+          const csv = await api.exportCustomers();
+          const blob = new Blob([csv], { type: "text/csv" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a"); a.href = url; a.download = "customers.csv"; a.click();
+          URL.revokeObjectURL(url);
+        }}>
+          <Download className="mr-2 h-4 w-4" />
+          Export CSV
+        </Button>
       </div>
 
       {loading ? (

@@ -3,6 +3,7 @@ import {
   Get,
   Post,
   Put,
+  Patch,
   Body,
   Param,
   Query,
@@ -10,7 +11,9 @@ import {
   HttpStatus,
   ValidationPipe,
   ForbiddenException,
+  Res,
 } from '@nestjs/common';
+import { Response } from 'express';
 import {
   ApiTags,
   ApiOperation,
@@ -50,8 +53,8 @@ export class OrdersController {
     @Query('dateTo') dateTo?: string,
   ) {
     return this.ordersService.findAll({
-      page,
-      limit,
+      page: page ? parseInt(String(page), 10) : undefined,
+      limit: limit ? parseInt(String(limit), 10) : undefined,
       search,
       status,
       paymentStatus,
@@ -66,10 +69,33 @@ export class OrdersController {
   @ApiOperation({ summary: 'Get current user orders' })
   async getMyOrders(
     @CurrentUser('id') userId: string,
-    @Query('page') page?: number,
-    @Query('limit') limit?: number,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
   ) {
-    return this.ordersService.getByUser(userId, { page, limit });
+    return this.ordersService.getByUser(userId, {
+      page: page ? parseInt(page, 10) : undefined,
+      limit: limit ? parseInt(limit, 10) : undefined,
+    });
+  }
+
+  @Get('export')
+  @Auth(UserRole.ADMIN, UserRole.SUPER_ADMIN)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Export orders as CSV' })
+  @ApiQuery({ name: 'status', required: false, enum: OrderStatus })
+  @ApiQuery({ name: 'dateFrom', required: false, type: String })
+  @ApiQuery({ name: 'dateTo', required: false, type: String })
+  async exportOrders(
+    @Res() res: Response,
+    @Query('status') status?: OrderStatus,
+    @Query('dateFrom') dateFrom?: string,
+    @Query('dateTo') dateTo?: string,
+  ) {
+    const rows = await this.ordersService.exportOrders({ status, dateFrom, dateTo });
+    const csv = rows.map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(',')).join('\n');
+    res.setHeader('Content-Type', 'text/csv');
+    res.setHeader('Content-Disposition', 'attachment; filename=orders.csv');
+    res.send(csv);
   }
 
   @Get(':id')
@@ -123,6 +149,39 @@ export class OrdersController {
     @Body() body: { status: OrderStatus; note?: string },
   ) {
     return this.ordersService.updateStatus(id, body.status, body.note);
+  }
+
+  @Put(':id/payment-status')
+  @Auth(UserRole.ADMIN, UserRole.SUPER_ADMIN)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Update payment status' })
+  async updatePaymentStatus(
+    @Param('id') id: string,
+    @Body() body: { paymentStatus: PaymentStatus },
+  ) {
+    return this.ordersService.updatePaymentStatus(id, body.paymentStatus);
+  }
+
+  @Put(':id/notes')
+  @Auth(UserRole.ADMIN, UserRole.SUPER_ADMIN, UserRole.MANAGER)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Update order notes' })
+  async updateNotes(
+    @Param('id') id: string,
+    @Body() body: { notes: string },
+  ) {
+    return this.ordersService.updateNotes(id, body.notes);
+  }
+
+  @Put('bulk/status')
+  @Auth(UserRole.ADMIN, UserRole.SUPER_ADMIN)
+  @ApiBearerAuth()
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Bulk update order status' })
+  async bulkUpdateStatus(
+    @Body() body: { ids: string[]; status: OrderStatus },
+  ) {
+    return this.ordersService.bulkUpdateStatus(body.ids, body.status);
   }
 
   @Put(':id/cancel')

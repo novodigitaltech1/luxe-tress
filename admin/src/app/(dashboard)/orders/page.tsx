@@ -1,10 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import DataTable, { type Column } from "@/components/admin/DataTable";
 import { formatCurrency, formatDate, getStatusColor } from "@/lib/utils";
+import { api } from "@/lib/api";
 import {
   Select,
   SelectContent,
@@ -12,176 +15,157 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import type { Order } from "@/types";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Loader2, Download, MoreHorizontal } from "lucide-react";
 
-const mockOrders: Order[] = [
-  {
-    id: "1",
-    orderNumber: "LT-7K3X2A",
-    customer: { id: "c1", name: "Sarah Johnson", email: "sarah@email.com", ordersCount: 5, totalSpent: 1250, addresses: [], createdAt: "2026-01-01" },
-    customerId: "c1",
-    items: [],
-    subtotal: 299.99,
-    discount: 0,
-    shipping: 0,
-    tax: 24.00,
-    total: 323.99,
-    status: "delivered",
-    paymentStatus: "paid",
-    paymentMethod: "Credit Card",
-    shippingAddress: { id: "a1", firstName: "Sarah", lastName: "Johnson", address1: "123 Main St", city: "New York", state: "NY", zipCode: "10001", country: "US", isDefault: true },
-    billingAddress: { id: "a1", firstName: "Sarah", lastName: "Johnson", address1: "123 Main St", city: "New York", state: "NY", zipCode: "10001", country: "US", isDefault: true },
-    timeline: [],
-    createdAt: "2026-01-15T10:30:00Z",
-    updatedAt: "2026-01-18T14:00:00Z",
-  },
-  {
-    id: "2",
-    orderNumber: "LT-8M4Y1B",
-    customer: { id: "c2", name: "Emily Chen", email: "emily@email.com", ordersCount: 3, totalSpent: 520, addresses: [], createdAt: "2026-01-01" },
-    customerId: "c2",
-    items: [],
-    subtotal: 149.50,
-    discount: 10,
-    shipping: 5.99,
-    tax: 11.96,
-    total: 157.45,
-    status: "processing",
-    paymentStatus: "paid",
-    paymentMethod: "PayPal",
-    shippingAddress: { id: "a2", firstName: "Emily", lastName: "Chen", address1: "456 Oak Ave", city: "Los Angeles", state: "CA", zipCode: "90001", country: "US", isDefault: true },
-    billingAddress: { id: "a2", firstName: "Emily", lastName: "Chen", address1: "456 Oak Ave", city: "Los Angeles", state: "CA", zipCode: "90001", country: "US", isDefault: true },
-    timeline: [],
-    createdAt: "2026-01-14T14:20:00Z",
-    updatedAt: "2026-01-15T09:00:00Z",
-  },
-  {
-    id: "3",
-    orderNumber: "LT-9N5Z3C",
-    customer: { id: "c3", name: "Maria Garcia", email: "maria@email.com", ordersCount: 8, totalSpent: 2100, addresses: [], createdAt: "2026-01-01" },
-    customerId: "c3",
-    items: [],
-    subtotal: 425.00,
-    discount: 25,
-    shipping: 0,
-    tax: 32.00,
-    total: 432.00,
-    status: "shipped",
-    paymentStatus: "paid",
-    paymentMethod: "Credit Card",
-    shippingAddress: { id: "a3", firstName: "Maria", lastName: "Garcia", address1: "789 Pine Blvd", city: "Chicago", state: "IL", zipCode: "60601", country: "US", isDefault: true },
-    billingAddress: { id: "a3", firstName: "Maria", lastName: "Garcia", address1: "789 Pine Blvd", city: "Chicago", state: "IL", zipCode: "60601", country: "US", isDefault: true },
-    trackingNumber: "1Z999AA10123456784",
-    timeline: [],
-    createdAt: "2026-01-14T09:15:00Z",
-    updatedAt: "2026-01-16T11:00:00Z",
-  },
-  {
-    id: "4",
-    orderNumber: "LT-10P6A4D",
-    customer: { id: "c4", name: "Jessica Williams", email: "jessica@email.com", ordersCount: 1, totalSpent: 89.99, addresses: [], createdAt: "2026-01-13" },
-    customerId: "c4",
-    items: [],
-    subtotal: 89.99,
-    discount: 0,
-    shipping: 7.99,
-    tax: 7.20,
-    total: 105.18,
-    status: "pending",
-    paymentStatus: "pending",
-    paymentMethod: "Credit Card",
-    shippingAddress: { id: "a4", firstName: "Jessica", lastName: "Williams", address1: "321 Elm St", city: "Houston", state: "TX", zipCode: "77001", country: "US", isDefault: true },
-    billingAddress: { id: "a4", firstName: "Jessica", lastName: "Williams", address1: "321 Elm St", city: "Houston", state: "TX", zipCode: "77001", country: "US", isDefault: true },
-    timeline: [],
-    createdAt: "2026-01-13T16:45:00Z",
-    updatedAt: "2026-01-13T16:45:00Z",
-  },
-  {
-    id: "5",
-    orderNumber: "LT-11Q7B5E",
-    customer: { id: "c5", name: "Amanda Brown", email: "amanda@email.com", ordersCount: 12, totalSpent: 3200, addresses: [], createdAt: "2026-01-01" },
-    customerId: "c5",
-    items: [],
-    subtotal: 349.00,
-    discount: 30,
-    shipping: 0,
-    tax: 25.52,
-    total: 344.52,
-    status: "delivered",
-    paymentStatus: "paid",
-    paymentMethod: "Credit Card",
-    shippingAddress: { id: "a5", firstName: "Amanda", lastName: "Brown", address1: "654 Maple Dr", city: "Phoenix", state: "AZ", zipCode: "85001", country: "US", isDefault: true },
-    billingAddress: { id: "a5", firstName: "Amanda", lastName: "Brown", address1: "654 Maple Dr", city: "Phoenix", state: "AZ", zipCode: "85001", country: "US", isDefault: true },
-    timeline: [],
-    createdAt: "2026-01-13T11:00:00Z",
-    updatedAt: "2026-01-17T15:00:00Z",
-  },
-  {
-    id: "6",
-    orderNumber: "LT-12R8C6F",
-    customer: { id: "c6", name: "Rachel Kim", email: "rachel@email.com", ordersCount: 2, totalSpent: 420, addresses: [], createdAt: "2026-01-10" },
-    customerId: "c6",
-    items: [],
-    subtotal: 199.99,
-    discount: 0,
-    shipping: 0,
-    tax: 16.00,
-    total: 215.99,
-    status: "cancelled",
-    paymentStatus: "refunded",
-    paymentMethod: "PayPal",
-    shippingAddress: { id: "a6", firstName: "Rachel", lastName: "Kim", address1: "987 Cedar Ln", city: "Seattle", state: "WA", zipCode: "98101", country: "US", isDefault: true },
-    billingAddress: { id: "a6", firstName: "Rachel", lastName: "Kim", address1: "987 Cedar Ln", city: "Seattle", state: "WA", zipCode: "98101", country: "US", isDefault: true },
-    timeline: [],
-    createdAt: "2026-01-12T08:30:00Z",
-    updatedAt: "2026-01-13T10:00:00Z",
-  },
-];
+interface OrderRow {
+  id: string;
+  orderNumber: string;
+  user?: { firstName: string; lastName: string; email: string } | null;
+  total: number;
+  status: string;
+  paymentStatus: string;
+  createdAt: string;
+  _count?: { items: number };
+}
 
 export default function OrdersPage() {
   const router = useRouter();
   const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [orders, setOrders] = useState<OrderRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [bulkUpdating, setBulkUpdating] = useState(false);
 
-  const filteredOrders = statusFilter === "all"
-    ? mockOrders
-    : mockOrders.filter((o) => o.status === statusFilter);
+  const fetchOrders = useCallback(async () => {
+    try {
+      setLoading(true);
+      const params: any = { page, limit: 10 };
+      if (statusFilter !== "all") params.status = statusFilter.toUpperCase();
+      const res = await api.getOrders(params);
+      const raw = (res as any);
+      const ordersList = Array.isArray(raw.data) ? raw.data : raw.data?.data || raw.data?.orders || [];
+      setOrders(ordersList);
+      setTotalPages(raw.pagination?.totalPages || raw.data?.meta?.totalPages || 1);
+      setTotal(raw.pagination?.total || raw.data?.meta?.total || 0);
+    } catch {
+    } finally {
+      setLoading(false);
+    }
+  }, [page, statusFilter]);
 
-  const columns: Column<Order>[] = [
+  useEffect(() => {
+    fetchOrders();
+  }, [fetchOrders]);
+
+  const handleBulkStatus = async (status: string) => {
+    if (selectedIds.length === 0) return;
+    try {
+      setBulkUpdating(true);
+      await api.bulkUpdateOrderStatus(selectedIds, status);
+      setSelectedIds([]);
+      fetchOrders();
+    } catch {
+    } finally {
+      setBulkUpdating(false);
+    }
+  };
+
+  const handleExport = async () => {
+    const csv = await api.exportOrders();
+    const blob = new Blob([csv], { type: "text/csv" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "orders.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const toggleSelect = (id: string) => {
+    setSelectedIds((prev) => prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]);
+  };
+
+  const toggleSelectAll = () => {
+    if (selectedIds.length === orders.length) {
+      setSelectedIds([]);
+    } else {
+      setSelectedIds(orders.map((o) => o.id));
+    }
+  };
+
+  const columns: Column<OrderRow>[] = [
+    {
+      key: "select",
+      title: "",
+      render: (_, row) => (
+        <Checkbox
+          checked={selectedIds.includes(row.id)}
+          onCheckedChange={() => toggleSelect(row.id)}
+          onClick={(e) => e.stopPropagation()}
+        />
+      ),
+    },
     {
       key: "orderNumber",
       title: "Order #",
       sortable: true,
-      render: (value) => (
-        <span className="font-medium text-primary">{value as string}</span>
+      render: (value, row) => (
+        <span
+          className="font-medium text-primary underline underline-offset-2 cursor-pointer hover:text-primary/80"
+          onClick={() => router.push(`/orders/${row.id}`)}
+        >
+          {value as string}
+        </span>
       ),
     },
     {
-      key: "customer",
+      key: "user",
       title: "Customer",
-      render: (_, row) => (
-        <div>
-          <p className="font-medium">{row.customer.name}</p>
-          <p className="text-xs text-muted-foreground">{row.customer.email}</p>
-        </div>
-      ),
+      render: (_, row) => {
+        const user = row.user;
+        const name = user ? `${user.firstName} ${user.lastName}` : "Customer";
+        return (
+          <div>
+            <p className="font-medium">{name}</p>
+            <p className="text-xs text-muted-foreground">{user?.email || ""}</p>
+          </div>
+        );
+      },
     },
     {
       key: "status",
       title: "Status",
-      render: (value) => (
-        <Badge variant="secondary" className={getStatusColor(value as string)}>
-          {(value as string).charAt(0).toUpperCase() + (value as string).slice(1)}
-        </Badge>
-      ),
+      render: (value) => {
+        const s = (value as string) || "";
+        const label = s.replace(/_/g, " ").toLowerCase().replace(/\b\w/g, (c: string) => c.toUpperCase());
+        return (
+          <Badge variant="secondary" className={getStatusColor(s)}>
+            {label}
+          </Badge>
+        );
+      },
     },
     {
       key: "paymentStatus",
       title: "Payment",
-      render: (value) => (
-        <Badge variant="secondary" className={getStatusColor(value as string)}>
-          {(value as string).charAt(0).toUpperCase() + (value as string).slice(1)}
-        </Badge>
-      ),
+      render: (value) => {
+        const s = (value as string) || "";
+        const label = s.replace(/_/g, " ").toLowerCase().replace(/\b\w/g, (c: string) => c.toUpperCase());
+        return (
+          <Badge variant="secondary" className={getStatusColor(s)}>
+            {label}
+          </Badge>
+        );
+      },
     },
     {
       key: "total",
@@ -206,36 +190,68 @@ export default function OrdersPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Orders</h1>
-          <p className="text-muted-foreground">Manage customer orders</p>
+          <p className="text-muted-foreground">
+            {loading ? "Loading..." : `${total} total orders`}
+          </p>
         </div>
         <div className="flex items-center gap-4">
-          <Select value={statusFilter} onValueChange={setStatusFilter}>
+          <Button variant="outline" size="sm" onClick={handleExport}>
+            <Download className="mr-2 h-4 w-4" />
+            Export CSV
+          </Button>
+          {selectedIds.length > 0 && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="sm" disabled={bulkUpdating}>
+                  {bulkUpdating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <MoreHorizontal className="mr-2 h-4 w-4" />}
+                  Bulk Actions ({selectedIds.length})
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent>
+                <DropdownMenuItem onClick={() => handleBulkStatus("CONFIRMED")}>Mark Confirmed</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => handleBulkStatus("PROCESSING")}>Mark Processing</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => handleBulkStatus("SHIPPED")}>Mark Shipped</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => handleBulkStatus("DELIVERED")}>Mark Delivered</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => handleBulkStatus("CANCELLED")} className="text-red-600">Cancel Orders</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+          <Select
+            value={statusFilter}
+            onValueChange={(v) => { setStatusFilter(v); setPage(1); }}
+          >
             <SelectTrigger className="w-[160px]">
               <SelectValue placeholder="Filter by status" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Orders</SelectItem>
-              <SelectItem value="pending">Pending</SelectItem>
-              <SelectItem value="processing">Processing</SelectItem>
-              <SelectItem value="shipped">Shipped</SelectItem>
-              <SelectItem value="delivered">Delivered</SelectItem>
-              <SelectItem value="cancelled">Cancelled</SelectItem>
-              <SelectItem value="refunded">Refunded</SelectItem>
+              <SelectItem value="PENDING">Pending</SelectItem>
+              <SelectItem value="CONFIRMED">Confirmed</SelectItem>
+              <SelectItem value="PROCESSING">Processing</SelectItem>
+              <SelectItem value="SHIPPED">Shipped</SelectItem>
+              <SelectItem value="DELIVERED">Delivered</SelectItem>
+              <SelectItem value="CANCELLED">Cancelled</SelectItem>
             </SelectContent>
           </Select>
         </div>
       </div>
 
-      <DataTable
-        data={filteredOrders}
-        columns={columns}
-        searchable
-        searchPlaceholder="Search orders..."
-        searchKeys={["orderNumber", "customer"]}
-        onView={(row) => router.push(`/orders/${row.id}`)}
-        onEdit={(row) => router.push(`/orders/${row.id}`)}
-        pageSize={10}
-      />
+      {loading ? (
+        <div className="flex h-[40vh] items-center justify-center">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        </div>
+      ) : (
+        <DataTable
+          data={orders}
+          columns={columns}
+          searchable
+          searchPlaceholder="Search orders..."
+          searchKeys={["orderNumber"]}
+          onView={(row) => router.push(`/orders/${row.id}`)}
+          onEdit={(row) => router.push(`/orders/${row.id}`)}
+          pageSize={10}
+        />
+      )}
     </div>
   );
 }

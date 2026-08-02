@@ -190,6 +190,20 @@ export class ProductsService {
       }
     }
 
+    if (data.category) {
+      const cat = await this.prisma.category.findUnique({ where: { id: data.category.connect?.id } });
+      if (!cat) {
+        throw new BadRequestException('Category not found');
+      }
+    }
+
+    if (data.brand) {
+      const brand = await this.prisma.brand.findUnique({ where: { id: data.brand.connect?.id } });
+      if (!brand) {
+        throw new BadRequestException('Brand not found');
+      }
+    }
+
     const product = await this.prisma.product.create({
       data,
       include: {
@@ -218,6 +232,20 @@ export class ProductsService {
       });
       if (existingSku) {
         throw new ConflictException('Product with this SKU already exists');
+      }
+    }
+
+    if (data.categoryId) {
+      const cat = await this.prisma.category.findUnique({ where: { id: data.categoryId as string } });
+      if (!cat) {
+        throw new BadRequestException('Category not found');
+      }
+    }
+
+    if (data.brandId) {
+      const brand = await this.prisma.brand.findUnique({ where: { id: data.brandId as string } });
+      if (!brand) {
+        throw new BadRequestException('Brand not found');
       }
     }
 
@@ -503,5 +531,81 @@ export class ProductsService {
     await this.prisma.productVariant.delete({ where: { id: variantId } });
 
     return { message: 'Variant deleted successfully' };
+  }
+
+  async importProducts(products: any[]) {
+    const results = { created: 0, skipped: 0, errors: [] as string[] };
+
+    for (let i = 0; i < products.length; i++) {
+      const p = products[i];
+      try {
+        if (!p.name || !p.price) {
+          results.errors.push(`Row ${i + 1}: Missing name or price`);
+          results.skipped++;
+          continue;
+        }
+
+        const slug = (p.slug || p.name)
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-|-$/g, '');
+
+        const existing = await this.prisma.product.findFirst({
+          where: { OR: [{ slug }, ...(p.sku ? [{ sku: p.sku }] : [])] },
+        });
+
+        if (existing) {
+          results.skipped++;
+          continue;
+        }
+
+        const product = await this.prisma.product.create({
+          data: {
+            name: p.name,
+            slug,
+            sku: p.sku || undefined,
+            description: p.description || undefined,
+            shortDescription: p.shortDescription || undefined,
+            price: parseFloat(p.price),
+            compareAtPrice: p.compareAtPrice ? parseFloat(p.compareAtPrice) : undefined,
+            costPrice: p.costPrice ? parseFloat(p.costPrice) : undefined,
+            status: p.status || 'ACTIVE',
+            isFeatured: p.isFeatured === 'true' || p.isFeatured === true,
+            isNewArrival: p.isNewArrival === 'true' || p.isNewArrival === true,
+            metaTitle: p.metaTitle || undefined,
+            metaDescription: p.metaDescription || undefined,
+            tags: p.tags ? (typeof p.tags === 'string' ? p.tags.split(',').map((t: string) => t.trim()) : p.tags) : [],
+            category: p.categoryId && p.categoryId.trim() ? { connect: { id: p.categoryId } } : undefined,
+            brand: p.brandId && p.brandId.trim() ? { connect: { id: p.brandId } } : undefined,
+            inventory: {
+              create: {
+                quantity: p.stock ? parseInt(p.stock) : 0,
+                lowStockThreshold: p.lowStockThreshold ? parseInt(p.lowStockThreshold) : 5,
+              },
+            },
+            ...(p.imageUrl ? {
+              images: {
+                create: { url: p.imageUrl, alt: p.name, sortOrder: 0, isPrimary: true },
+              },
+            } : {}),
+          },
+          include: {
+            category: { select: { id: true, name: true, slug: true } },
+            brand: { select: { id: true, name: true, slug: true } },
+            images: true,
+            inventory: true,
+          },
+        });
+
+        results.created++;
+      } catch (err: any) {
+        results.errors.push(`Row ${i + 1}: ${err.message}`);
+        results.skipped++;
+      }
+    }
+
+    await this.redis.delPattern('products:*');
+    this.logger.log(`Import complete: ${results.created} created, ${results.skipped} skipped`);
+    return results;
   }
 }

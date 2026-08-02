@@ -2,17 +2,30 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Package, ShoppingBag, Heart, ArrowRight } from "lucide-react";
+import { Package, ShoppingBag, Heart, ArrowRight, MapPin } from "lucide-react";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/Button";
+import { Badge } from "@/components/ui/Badge";
 import { useAuth } from "@/hooks/useAuth";
+import { useWishlist } from "@/hooks/useWishlist";
 import { ordersApi } from "@/lib/api";
-import { formatPrice, formatDate } from "@/lib/utils";
+import { formatPrice, formatDate, getImageUrl } from "@/lib/utils";
 import type { Order } from "@/types";
+
+const statusVariant: Record<string, "default" | "success" | "sale" | "secondary"> = {
+  pending: "secondary",
+  processing: "default",
+  shipped: "default",
+  delivered: "success",
+  cancelled: "sale",
+  refunded: "secondary",
+};
 
 export default function DashboardPage() {
   const { user } = useAuth();
+  const { items: wishlistItems } = useWishlist();
   const [recentOrders, setRecentOrders] = useState<Order[]>([]);
+  const [totalOrders, setTotalOrders] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -20,7 +33,14 @@ export default function DashboardPage() {
       try {
         const response = await ordersApi.getAll(1, 5);
         if (response.success && response.data) {
-          setRecentOrders(response.data);
+          const data = response.data as any;
+          if (Array.isArray(data)) {
+            setRecentOrders(data);
+            setTotalOrders(data.length);
+          } else if (data.data) {
+            setRecentOrders(data.data);
+            setTotalOrders(data.meta?.total || data.data.length);
+          }
         }
       } catch {
         // silently fail
@@ -30,6 +50,8 @@ export default function DashboardPage() {
     };
     fetchOrders();
   }, []);
+
+  const totalSpent = recentOrders.reduce((sum, order) => sum + (order.total || 0), 0);
 
   return (
     <div className="space-y-8">
@@ -48,19 +70,20 @@ export default function DashboardPage() {
           {
             icon: Package,
             label: "Total Orders",
-            value: recentOrders.length.toString(),
+            value: totalOrders.toString(),
+            href: "/orders",
           },
           {
             icon: Heart,
             label: "Wishlist Items",
-            value: "0",
+            value: wishlistItems.length.toString(),
+            href: "/wishlist",
           },
           {
             icon: ShoppingBag,
             label: "Total Spent",
-            value: formatPrice(
-              recentOrders.reduce((sum, order) => sum + order.total, 0)
-            ),
+            value: formatPrice(totalSpent),
+            href: "/orders",
           },
         ].map((stat, index) => (
           <motion.div
@@ -68,9 +91,11 @@ export default function DashboardPage() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4, delay: index * 0.1 }}
-            className="rounded-lg border border-[hsl(var(--border))] bg-[hsl(var(--card))] p-4"
           >
-            <div className="flex items-center gap-3">
+            <Link
+              href={stat.href}
+              className="flex items-center gap-3 rounded-lg border border-[hsl(var(--border))] bg-[hsl(var(--card))] p-4 transition-colors hover:bg-[hsl(var(--muted))]"
+            >
               <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[hsl(var(--primary))]/10">
                 <stat.icon className="h-5 w-5 text-[hsl(var(--primary))]" />
               </div>
@@ -80,7 +105,7 @@ export default function DashboardPage() {
                 </p>
                 <p className="text-lg font-bold">{stat.value}</p>
               </div>
-            </div>
+            </Link>
           </motion.div>
         ))}
       </div>
@@ -115,17 +140,22 @@ export default function DashboardPage() {
                 href={`/orders/${order.id}`}
                 className="flex items-center justify-between rounded-lg border border-[hsl(var(--border))] bg-[hsl(var(--card))] p-4 transition-colors hover:bg-[hsl(var(--muted))]"
               >
-                <div>
-                  <p className="font-medium">#{order.orderNumber}</p>
-                  <p className="text-sm text-[hsl(var(--muted-foreground))]">
-                    {formatDate(order.createdAt)}
-                  </p>
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[hsl(var(--primary))]/10">
+                    <Package className="h-5 w-5 text-[hsl(var(--primary))]" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="font-medium truncate">#{order.orderNumber}</p>
+                    <p className="text-sm text-[hsl(var(--muted-foreground))]">
+                      {formatDate(order.createdAt)} · {order.items?.length || 0} {order.items?.length === 1 ? "item" : "items"}
+                    </p>
+                  </div>
                 </div>
-                <div className="text-right">
+                <div className="text-right shrink-0 ml-4">
                   <p className="font-semibold">{formatPrice(order.total)}</p>
-                  <span className="inline-block rounded-full bg-[hsl(var(--primary))]/10 px-2 py-0.5 text-xs font-medium text-[hsl(var(--primary))] capitalize">
+                  <Badge variant={statusVariant[order.status] || "default"} className="capitalize">
                     {order.status}
-                  </span>
+                  </Badge>
                 </div>
               </Link>
             ))}
@@ -145,7 +175,15 @@ export default function DashboardPage() {
 
       {/* Account Info */}
       <div>
-        <h2 className="mb-4 font-serif text-xl font-bold">Account Information</h2>
+        <div className="mb-4 flex items-center justify-between">
+          <h2 className="font-serif text-xl font-bold">Account Information</h2>
+          <Link
+            href="/settings"
+            className="text-sm text-[hsl(var(--primary))] hover:underline"
+          >
+            Edit Profile
+          </Link>
+        </div>
         <div className="rounded-lg border border-[hsl(var(--border))] bg-[hsl(var(--card))] p-6">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>

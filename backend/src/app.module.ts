@@ -47,6 +47,7 @@ import { HealthModule } from './modules/health/health.module';
 import { ReferralModule } from './modules/referral/referral.module';
 import { AffiliateModule } from './modules/affiliate/affiliate.module';
 import { StoreLocatorModule } from './modules/store-locator/store-locator.module';
+import { NotificationsModule } from './modules/notifications/notifications.module';
 import { UploadModule } from './modules/upload/upload.module';
 
 @Module({
@@ -113,6 +114,7 @@ import { UploadModule } from './modules/upload/upload.module';
     ReferralModule,
     AffiliateModule,
     StoreLocatorModule,
+    NotificationsModule,
     UploadModule,
   ],
 })

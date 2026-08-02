@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { usePathname } from "next/navigation";
+import { useState, useEffect, useCallback, useRef } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   Search,
@@ -10,10 +10,14 @@ import {
   LogOut,
   User,
   Settings,
-  Moon,
-  Sun,
+  CheckCheck,
+  Loader2,
+  Package,
+  ShoppingBag,
+  Users,
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
+import { api } from "@/lib/api";
 import { cn, getInitials } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -39,6 +43,36 @@ interface AdminHeaderProps {
   onMenuToggle: () => void;
 }
 
+interface Notification {
+  id: string;
+  title: string;
+  message: string;
+  type: "info" | "success" | "warning" | "error";
+  read: boolean;
+  link?: string | null;
+  createdAt: string;
+}
+
+function timeAgo(dateStr: string): string {
+  const now = Date.now();
+  const then = new Date(dateStr).getTime();
+  const diffSec = Math.floor((now - then) / 1000);
+  if (diffSec < 60) return "just now";
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return `${diffMin}m ago`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return `${diffHr}h ago`;
+  const diffDay = Math.floor(diffHr / 24);
+  return `${diffDay}d ago`;
+}
+
+const typeColors: Record<string, string> = {
+  success: "bg-emerald-500",
+  warning: "bg-amber-500",
+  error: "bg-destructive",
+  info: "bg-primary",
+};
+
 function generateBreadcrumbs(pathname: string) {
   const segments = pathname.split("/").filter(Boolean);
   const breadcrumbs = [{ label: "Dashboard", href: "/" }];
@@ -53,43 +87,90 @@ function generateBreadcrumbs(pathname: string) {
   return breadcrumbs;
 }
 
-const notifications = [
-  {
-    id: "1",
-    title: "New order received",
-    message: "Order #LT-1234 has been placed",
-    time: "2 minutes ago",
-    read: false,
-  },
-  {
-    id: "2",
-    title: "Product out of stock",
-    message: "Silk Hair Extensions is running low",
-    time: "15 minutes ago",
-    read: false,
-  },
-  {
-    id: "3",
-    title: "New review",
-    message: "Customer left a 5-star review",
-    time: "1 hour ago",
-    read: true,
-  },
-  {
-    id: "4",
-    title: "Payment received",
-    message: "Payment of $299.99 confirmed",
-    time: "2 hours ago",
-    read: true,
-  },
-];
-
 export default function AdminHeader({ onMenuToggle }: AdminHeaderProps) {
   const pathname = usePathname();
+  const router = useRouter();
   const { user, logout } = useAuth();
   const [searchQuery, setSearchQuery] = useState("");
+  const [searchResults, setSearchResults] = useState<any>(null);
+  const [searching, setSearching] = useState(false);
+  const [showSearch, setShowSearch] = useState(false);
+  const searchRef = useRef<HTMLDivElement>(null);
+  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [loading, setLoading] = useState(false);
+  const [open, setOpen] = useState(false);
   const breadcrumbs = generateBreadcrumbs(pathname);
-  const unreadCount = notifications.filter((n) => !n.read).length;
+
+  const fetchNotifications = useCallback(async () => {
+    try {
+      setLoading(true);
+      const res = await api.getNotifications();
+      const data = (res as any).data || res;
+      setNotifications(data.notifications || []);
+      setUnreadCount(data.unreadCount || 0);
+    } catch {
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchNotifications();
+    const interval = setInterval(fetchNotifications, 60000);
+    return () => clearInterval(interval);
+  }, [fetchNotifications]);
+
+  useEffect(() => {
+    if (open) fetchNotifications();
+  }, [open, fetchNotifications]);
+
+  useEffect(() => {
+    if (!searchQuery.trim()) {
+      setSearchResults(null);
+      setShowSearch(false);
+      return;
+    }
+    const timer = setTimeout(async () => {
+      try {
+        setSearching(true);
+        const res = await api.globalSearch(searchQuery);
+        setSearchResults((res as any).data || res);
+        setShowSearch(true);
+      } catch {} finally {
+        setSearching(false);
+      }
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (searchRef.current && !searchRef.current.contains(e.target as Node)) {
+        setShowSearch(false);
+      }
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, []);
+
+  const handleMarkAsRead = async (id: string) => {
+    try {
+      await api.markNotificationRead(id);
+      setNotifications((prev) =>
+        prev.map((n) => (n.id === id ? { ...n, read: true } : n))
+      );
+      setUnreadCount((prev) => Math.max(0, prev - 1));
+    } catch {}
+  };
+
+  const handleMarkAllRead = async () => {
+    try {
+      await api.markAllNotificationsRead();
+      setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+      setUnreadCount(0);
+    } catch {}
+  };
 
   return (
     <header className="sticky top-0 z-30 flex h-16 items-center gap-4 border-b bg-background px-4 lg:px-6">
@@ -121,17 +202,75 @@ export default function AdminHeader({ onMenuToggle }: AdminHeaderProps) {
 
       <div className="flex-1" />
 
-      <div className="relative hidden w-full max-w-sm md:block">
+      <div className="relative hidden w-full max-w-sm md:block" ref={searchRef}>
         <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
         <Input
-          placeholder="Search products, orders, customers..."
+          placeholder="Search orders, products, customers..."
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
+          onFocus={() => searchQuery.trim() && setShowSearch(true)}
           className="pl-10 bg-muted/50"
         />
+        {showSearch && searchResults && (
+          <div className="absolute top-full left-0 right-0 z-50 mt-1 rounded-lg border bg-background shadow-lg max-h-[400px] overflow-y-auto">
+            {searching ? (
+              <div className="flex items-center justify-center py-6">
+                <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+              </div>
+            ) : (
+              <>
+                {searchResults.orders?.length > 0 && (
+                  <div>
+                    <p className="px-3 py-2 text-xs font-medium text-muted-foreground border-b">Orders</p>
+                    {searchResults.orders.map((o: any) => (
+                      <div key={o.id} className="flex items-center gap-3 px-3 py-2 hover:bg-muted/50 cursor-pointer" onClick={() => { setShowSearch(false); setSearchQuery(""); router.push(`/orders/${o.id}`); }}>
+                        <ShoppingBag className="h-4 w-4 text-muted-foreground shrink-0" />
+                        <div className="min-w-0">
+                          <p className="text-sm font-medium truncate">{o.orderNumber}</p>
+                          <p className="text-xs text-muted-foreground truncate">{o.user?.firstName} {o.user?.lastName} - {o.status}</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {searchResults.products?.length > 0 && (
+                  <div>
+                    <p className="px-3 py-2 text-xs font-medium text-muted-foreground border-b">Products</p>
+                    {searchResults.products.map((p: any) => (
+                      <div key={p.id} className="flex items-center gap-3 px-3 py-2 hover:bg-muted/50 cursor-pointer" onClick={() => { setShowSearch(false); setSearchQuery(""); router.push(`/products/${p.id}`); }}>
+                        <Package className="h-4 w-4 text-muted-foreground shrink-0" />
+                        <div className="min-w-0">
+                          <p className="text-sm font-medium truncate">{p.name}</p>
+                          <p className="text-xs text-muted-foreground truncate">{p.sku || "No SKU"} - ${p.price}</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {searchResults.customers?.length > 0 && (
+                  <div>
+                    <p className="px-3 py-2 text-xs font-medium text-muted-foreground border-b">Customers</p>
+                    {searchResults.customers.map((c: any) => (
+                      <div key={c.id} className="flex items-center gap-3 px-3 py-2 hover:bg-muted/50 cursor-pointer" onClick={() => { setShowSearch(false); setSearchQuery(""); router.push(`/customers/${c.id}`); }}>
+                        <Users className="h-4 w-4 text-muted-foreground shrink-0" />
+                        <div className="min-w-0">
+                          <p className="text-sm font-medium truncate">{c.firstName} {c.lastName}</p>
+                          <p className="text-xs text-muted-foreground truncate">{c.email}</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {!searchResults.orders?.length && !searchResults.products?.length && !searchResults.customers?.length && (
+                  <p className="py-6 text-center text-sm text-muted-foreground">No results found</p>
+                )}
+              </>
+            )}
+          </div>
+        )}
       </div>
 
-      <Sheet>
+      <Sheet open={open} onOpenChange={setOpen}>
         <SheetTrigger asChild>
           <Button variant="ghost" size="icon" className="relative">
             <Bell className="h-5 w-5" />
@@ -143,29 +282,67 @@ export default function AdminHeader({ onMenuToggle }: AdminHeaderProps) {
           </Button>
         </SheetTrigger>
         <SheetContent side="right" className="w-[400px] p-0">
-          <SheetTitle className="border-b px-6 py-4">Notifications</SheetTitle>
-          <ScrollArea className="h-[calc(100vh-65px)]">
-            {notifications.map((notification) => (
-              <div
-                key={notification.id}
-                className={cn(
-                  "flex gap-3 border-b px-6 py-4 transition-colors hover:bg-muted/50",
-                  !notification.read && "bg-primary/5"
-                )}
+          <div className="flex items-center justify-between border-b px-6 py-4">
+            <SheetTitle>Notifications</SheetTitle>
+            {unreadCount > 0 && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleMarkAllRead}
+                className="h-8 text-xs"
               >
-                <div
-                  className={cn(
-                    "mt-1 h-2 w-2 shrink-0 rounded-full",
-                    !notification.read ? "bg-primary" : "bg-transparent"
-                  )}
-                />
-                <div className="flex-1">
-                  <p className="text-sm font-medium">{notification.title}</p>
-                  <p className="text-sm text-muted-foreground">{notification.message}</p>
-                  <p className="mt-1 text-xs text-muted-foreground">{notification.time}</p>
-                </div>
+                <CheckCheck className="mr-1 h-3.5 w-3.5" />
+                Mark all read
+              </Button>
+            )}
+          </div>
+          <ScrollArea className="h-[calc(100vh-65px)]">
+            {loading && notifications.length === 0 ? (
+              <div className="flex items-center justify-center py-12">
+                <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
               </div>
-            ))}
+            ) : notifications.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-12 text-center">
+                <Bell className="mb-3 h-10 w-10 text-muted-foreground/50" />
+                <p className="text-sm font-medium text-muted-foreground">No notifications</p>
+                <p className="text-xs text-muted-foreground/70">You're all caught up!</p>
+              </div>
+            ) : (
+              notifications.map((notification) => {
+                const content = (
+                  <div
+                    key={notification.id}
+                    className={cn(
+                      "flex gap-3 border-b px-6 py-4 transition-colors hover:bg-muted/50 cursor-pointer",
+                      !notification.read && "bg-primary/5"
+                    )}
+                    onClick={() => {
+                      if (!notification.read) handleMarkAsRead(notification.id);
+                      if (notification.link) {
+                        setOpen(false);
+                        window.location.href = notification.link;
+                      }
+                    }}
+                  >
+                    <div
+                      className={cn(
+                        "mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full",
+                        typeColors[notification.type] || typeColors.info,
+                        notification.read && "opacity-0"
+                      )}
+                    />
+                    <div className="flex-1 min-w-0">
+                      <p className={cn("text-sm", notification.read ? "text-muted-foreground" : "font-medium")}>
+                        {notification.title}
+                      </p>
+                      <p className="text-sm text-muted-foreground truncate">{notification.message}</p>
+                      <p className="mt-1 text-xs text-muted-foreground/70">{timeAgo(notification.createdAt)}</p>
+                    </div>
+                  </div>
+                );
+                return content;
+              })
+            )}
           </ScrollArea>
         </SheetContent>
       </Sheet>

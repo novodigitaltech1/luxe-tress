@@ -113,12 +113,52 @@ class ApiClient {
   }
 
   // Dashboard
-  async getDashboardStats(): Promise<ApiResponse<DashboardStats>> {
-    return this.request("/dashboard/stats");
+  async getDashboardStats(params?: { dateFrom?: string; dateTo?: string }): Promise<ApiResponse<any>> {
+    const searchParams = new URLSearchParams();
+    if (params?.dateFrom) searchParams.set("dateFrom", params.dateFrom);
+    if (params?.dateTo) searchParams.set("dateTo", params.dateTo);
+    const query = searchParams.toString();
+    return this.request(`/analytics/dashboard${query ? `?${query}` : ""}`);
   }
 
-  async getSalesData(period: string): Promise<ApiResponse<SalesData[]>> {
-    return this.request(`/dashboard/sales?period=${period}`);
+  async getSalesData(params?: { dateFrom?: string; dateTo?: string; groupBy?: string }): Promise<ApiResponse<any>> {
+    const searchParams = new URLSearchParams();
+    if (params?.dateFrom) searchParams.set("dateFrom", params.dateFrom);
+    if (params?.dateTo) searchParams.set("dateTo", params.dateTo);
+    if (params?.groupBy) searchParams.set("groupBy", params.groupBy);
+    const query = searchParams.toString();
+    return this.request(`/analytics/sales${query ? `?${query}` : ""}`);
+  }
+
+  async getTrafficAnalytics(params?: { dateFrom?: string; dateTo?: string }): Promise<ApiResponse<any>> {
+    const searchParams = new URLSearchParams();
+    if (params?.dateFrom) searchParams.set("dateFrom", params.dateFrom);
+    if (params?.dateTo) searchParams.set("dateTo", params.dateTo);
+    const query = searchParams.toString();
+    return this.request(`/analytics/traffic${query ? `?${query}` : ""}`);
+  }
+
+  async getProductAnalytics(params?: { dateFrom?: string; dateTo?: string }): Promise<ApiResponse<any>> {
+    const searchParams = new URLSearchParams();
+    if (params?.dateFrom) searchParams.set("dateFrom", params.dateFrom);
+    if (params?.dateTo) searchParams.set("dateTo", params.dateTo);
+    const query = searchParams.toString();
+    return this.request(`/analytics/products${query ? `?${query}` : ""}`);
+  }
+
+  async getUserAnalytics(): Promise<ApiResponse<any>> {
+    return this.request("/analytics/users");
+  }
+
+  async trackPageView(path: string, referrer?: string): Promise<void> {
+    try {
+      await fetch(`${this.baseUrl}/analytics/track`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ path, referrer: referrer || (typeof document !== "undefined" ? document.referrer : undefined), sessionId: typeof window !== "undefined" ? localStorage.getItem("analytics_session") || (() => { const id = Math.random().toString(36).substr(2, 16); localStorage.setItem("analytics_session", id); return id; })() : undefined }),
+        keepalive: true,
+      });
+    } catch {}
   }
 
   // Products
@@ -161,6 +201,13 @@ class ApiClient {
 
   async deleteProduct(id: string): Promise<ApiResponse<null>> {
     return this.request(`/products/${id}`, { method: "DELETE" });
+  }
+
+  async importProducts(products: any[]): Promise<ApiResponse<{ created: number; skipped: number; errors: string[] }>> {
+    return this.request("/products/import", {
+      method: "POST",
+      body: JSON.stringify({ products }),
+    });
   }
 
   async bulkDeleteProducts(ids: string[]): Promise<ApiResponse<null>> {
@@ -245,17 +292,19 @@ class ApiClient {
   // Orders
   async getOrders(params?: {
     page?: number;
-    pageSize?: number;
+    limit?: number;
     search?: string;
     status?: string;
+    paymentStatus?: string;
     dateFrom?: string;
     dateTo?: string;
   }): Promise<ApiResponse<PaginatedResponse<Order>>> {
     const searchParams = new URLSearchParams();
     if (params?.page) searchParams.set("page", params.page.toString());
-    if (params?.pageSize) searchParams.set("limit", params.pageSize.toString());
+    if (params?.limit) searchParams.set("limit", params.limit.toString());
     if (params?.search) searchParams.set("search", params.search);
     if (params?.status) searchParams.set("status", params.status);
+    if (params?.paymentStatus) searchParams.set("paymentStatus", params.paymentStatus);
     if (params?.dateFrom) searchParams.set("dateFrom", params.dateFrom);
     if (params?.dateTo) searchParams.set("dateTo", params.dateTo);
     const query = searchParams.toString();
@@ -268,15 +317,49 @@ class ApiClient {
 
   async updateOrderStatus(id: string, status: string, note?: string): Promise<ApiResponse<Order>> {
     return this.request(`/orders/${id}/status`, {
-      method: "PATCH",
+      method: "PUT",
       body: JSON.stringify({ status, note }),
     });
   }
 
+  async updatePaymentStatus(id: string, paymentStatus: string): Promise<ApiResponse<Order>> {
+    return this.request(`/orders/${id}/payment-status`, {
+      method: "PUT",
+      body: JSON.stringify({ paymentStatus }),
+    });
+  }
+
+  async updateOrderNotes(id: string, notes: string): Promise<ApiResponse<Order>> {
+    return this.request(`/orders/${id}/notes`, {
+      method: "PUT",
+      body: JSON.stringify({ notes }),
+    });
+  }
+
+  async bulkUpdateOrderStatus(ids: string[], status: string): Promise<ApiResponse<any>> {
+    return this.request("/orders/bulk/status", {
+      method: "PUT",
+      body: JSON.stringify({ ids, status }),
+    });
+  }
+
+  async exportOrders(params?: { status?: string; dateFrom?: string; dateTo?: string }): Promise<string> {
+    const searchParams = new URLSearchParams();
+    if (params?.status) searchParams.set("status", params.status);
+    if (params?.dateFrom) searchParams.set("dateFrom", params.dateFrom);
+    if (params?.dateTo) searchParams.set("dateTo", params.dateTo);
+    const query = searchParams.toString();
+    const token = this.token || (typeof window !== "undefined" ? localStorage.getItem("admin_token") : null);
+    const headers: Record<string, string> = {};
+    if (token) headers["Authorization"] = `Bearer ${token}`;
+    const response = await fetch(`${this.baseUrl}/orders/export${query ? `?${query}` : ""}`, { headers });
+    return response.text();
+  }
+
   async addOrderNote(id: string, note: string): Promise<ApiResponse<Order>> {
     return this.request(`/orders/${id}/notes`, {
-      method: "POST",
-      body: JSON.stringify({ note }),
+      method: "PUT",
+      body: JSON.stringify({ notes: note }),
     });
   }
 
@@ -501,7 +584,7 @@ class ApiClient {
   }
 
   // Notifications
-  async getNotifications(): Promise<ApiResponse<Notification[]>> {
+  async getNotifications(): Promise<ApiResponse<{ notifications: Notification[]; total: number; unreadCount: number }>> {
     return this.request("/notifications");
   }
 
@@ -516,6 +599,28 @@ class ApiClient {
   // Settings
   async getSettings(): Promise<ApiResponse<Record<string, unknown>>> {
     return this.request("/settings");
+  }
+
+  // Global Search
+  async globalSearch(query: string): Promise<ApiResponse<{ orders: any[]; products: any[]; customers: any[] }>> {
+    return this.request(`/analytics/search?q=${encodeURIComponent(query)}`);
+  }
+
+  // Export
+  async exportProducts(): Promise<string> {
+    const token = this.token || (typeof window !== "undefined" ? localStorage.getItem("admin_token") : null);
+    const headers: Record<string, string> = {};
+    if (token) headers["Authorization"] = `Bearer ${token}`;
+    const response = await fetch(`${this.baseUrl}/analytics/export/products`, { headers });
+    return response.text();
+  }
+
+  async exportCustomers(): Promise<string> {
+    const token = this.token || (typeof window !== "undefined" ? localStorage.getItem("admin_token") : null);
+    const headers: Record<string, string> = {};
+    if (token) headers["Authorization"] = `Bearer ${token}`;
+    const response = await fetch(`${this.baseUrl}/analytics/export/customers`, { headers });
+    return response.text();
   }
 
   async getSiteSettings(): Promise<ApiResponse<{ logo: any; footerText: string; announcement: string }>> {

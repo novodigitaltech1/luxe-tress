@@ -1,17 +1,15 @@
 "use client";
 
-import { useState } from "react";
-import { motion } from "framer-motion";
+import { useState, useEffect, useCallback } from "react";
 import {
   DollarSign,
   ShoppingBag,
   Users,
   Package,
-  TrendingUp,
+  Loader2,
+  Download,
 } from "lucide-react";
 import {
-  LineChart,
-  Line,
   AreaChart,
   Area,
   XAxis,
@@ -19,46 +17,75 @@ import {
   CartesianGrid,
   Tooltip,
   ResponsiveContainer,
-  BarChart,
-  Bar,
 } from "recharts";
 import StatsCard from "@/components/admin/StatsCard";
 import ChartCard from "@/components/admin/ChartCard";
 import RecentOrders from "@/components/admin/RecentOrders";
 import TopProducts from "@/components/admin/TopProducts";
 import QuickActions from "@/components/admin/QuickActions";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { api } from "@/lib/api";
 
-const revenueData = [
-  { date: "Jan 1", revenue: 4000, orders: 24 },
-  { date: "Jan 2", revenue: 3000, orders: 18 },
-  { date: "Jan 3", revenue: 5000, orders: 32 },
-  { date: "Jan 4", revenue: 4500, orders: 28 },
-  { date: "Jan 5", revenue: 6000, orders: 38 },
-  { date: "Jan 6", revenue: 5500, orders: 34 },
-  { date: "Jan 7", revenue: 7000, orders: 42 },
-];
+function percentChange(current: number, previous: number): number {
+  if (previous === 0) return current > 0 ? 100 : 0;
+  return Math.round(((current - previous) / previous) * 100 * 10) / 10;
+}
 
-const salesData = [
-  { name: "Mon", sales: 1200 },
-  { name: "Tue", sales: 1900 },
-  { name: "Wed", sales: 1500 },
-  { name: "Thu", sales: 2200 },
-  { name: "Fri", sales: 2800 },
-  { name: "Sat", sales: 3200 },
-  { name: "Sun", sales: 2400 },
-];
-
-const categoryData = [
-  { name: "Hair Extensions", value: 45 },
-  { name: "Frontals", value: 25 },
-  { name: "Closures", value: 15 },
-  { name: "Wigs", value: 10 },
-  { name: "Clip-ins", value: 5 },
+const dateRanges = [
+  { label: "All Time", value: "all", dateFrom: undefined, dateTo: undefined },
+  { label: "7 Days", value: "7d", dateFrom: new Date(Date.now() - 7 * 86400000).toISOString().split("T")[0], dateTo: new Date().toISOString().split("T")[0] },
+  { label: "30 Days", value: "30d", dateFrom: new Date(Date.now() - 30 * 86400000).toISOString().split("T")[0], dateTo: new Date().toISOString().split("T")[0] },
+  { label: "90 Days", value: "90d", dateFrom: new Date(Date.now() - 90 * 86400000).toISOString().split("T")[0], dateTo: new Date().toISOString().split("T")[0] },
 ];
 
 export default function DashboardPage() {
+  const [stats, setStats] = useState<any>(null);
+  const [salesData, setSalesData] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
   const [revenuePeriod, setRevenuePeriod] = useState("7d");
+  const [dateRange, setDateRange] = useState("all");
+
+  const fetchData = useCallback(async () => {
+    try {
+      setLoading(true);
+      const range = dateRanges.find((r) => r.value === dateRange);
+      const [dashRes, salesRes] = await Promise.all([
+        api.getDashboardStats({ dateFrom: range?.dateFrom, dateTo: range?.dateTo }),
+        api.getSalesData({ dateFrom: range?.dateFrom, dateTo: range?.dateTo, groupBy: "day" }),
+      ]);
+      const dashData = (dashRes as any).data || dashRes;
+      setStats(dashData);
+
+      const salesResp = (salesRes as any).data || salesRes;
+      setSalesData(salesResp.data || []);
+    } catch {
+    } finally {
+      setLoading(false);
+    }
+  }, [dateRange]);
+
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
+
+  if (loading) {
+    return (
+      <div className="flex h-[60vh] items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  const revenueChange = percentChange(
+    stats?.revenue?.thisMonth || 0,
+    stats?.revenue?.lastMonth || 0
+  );
+
+  const chartData = salesData.map((d: any) => ({
+    date: d.date,
+    revenue: d.revenue || 0,
+    orders: d.count || 0,
+  }));
 
   return (
     <div className="space-y-6">
@@ -69,32 +96,44 @@ export default function DashboardPage() {
             Welcome back! Here&apos;s what&apos;s happening with your store.
           </p>
         </div>
+        <div className="flex items-center gap-2">
+          {dateRanges.map((range) => (
+            <Button
+              key={range.value}
+              variant={dateRange === range.value ? "default" : "outline"}
+              size="sm"
+              onClick={() => setDateRange(range.value)}
+            >
+              {range.label}
+            </Button>
+          ))}
+        </div>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatsCard
           title="Total Revenue"
-          value={45231.89}
-          change={20.1}
+          value={stats?.revenue?.total || 0}
+          change={revenueChange}
           icon={DollarSign}
           prefix="$"
         />
         <StatsCard
           title="Total Orders"
-          value={1234}
-          change={12.5}
+          value={stats?.orders?.total || 0}
+          change={0}
           icon={ShoppingBag}
         />
         <StatsCard
           title="Total Customers"
-          value={892}
-          change={8.2}
+          value={stats?.customers?.total || 0}
+          change={0}
           icon={Users}
         />
         <StatsCard
           title="Total Products"
-          value={156}
-          change={3.1}
+          value={stats?.products?.total || 0}
+          change={0}
           icon={Package}
         />
       </div>
@@ -107,7 +146,7 @@ export default function DashboardPage() {
           onPeriodChange={setRevenuePeriod}
         >
           <ResponsiveContainer width="100%" height={350}>
-            <AreaChart data={revenueData}>
+            <AreaChart data={chartData}>
               <defs>
                 <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="5%" stopColor="#6366f1" stopOpacity={0.3} />
@@ -138,84 +177,27 @@ export default function DashboardPage() {
           </ResponsiveContainer>
         </ChartCard>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base font-semibold">Sales by Category</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ResponsiveContainer width="100%" height={350}>
-              <BarChart data={categoryData} layout="vertical">
-                <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-                <XAxis type="number" stroke="#9ca3af" fontSize={12} />
-                <YAxis dataKey="name" type="category" stroke="#9ca3af" fontSize={12} width={100} />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: "white",
-                    border: "1px solid #e5e7eb",
-                    borderRadius: "8px",
-                    boxShadow: "0 4px 6px -1px rgb(0 0 0 / 0.1)",
-                  }}
-                  formatter={(value: number) => [`${value}%`, "Share"]}
-                />
-                <Bar dataKey="value" fill="#6366f1" radius={[0, 4, 4, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </CardContent>
-        </Card>
-      </div>
-
-      <div className="grid gap-6 lg:grid-cols-2">
-        <ChartCard title="Orders Trend">
-          <ResponsiveContainer width="100%" height={300}>
-            <LineChart data={revenueData}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-              <XAxis dataKey="date" stroke="#9ca3af" fontSize={12} />
-              <YAxis stroke="#9ca3af" fontSize={12} />
-              <Tooltip
-                contentStyle={{
-                  backgroundColor: "white",
-                  border: "1px solid #e5e7eb",
-                  borderRadius: "8px",
-                  boxShadow: "0 4px 6px -1px rgb(0 0 0 / 0.1)",
-                }}
-              />
-              <Line
-                type="monotone"
-                dataKey="orders"
-                stroke="#10b981"
-                strokeWidth={2}
-                dot={{ fill: "#10b981" }}
-              />
-            </LineChart>
-          </ResponsiveContainer>
-        </ChartCard>
-
-        <ChartCard title="Daily Sales">
-          <ResponsiveContainer width="100%" height={300}>
-            <BarChart data={salesData}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-              <XAxis dataKey="name" stroke="#9ca3af" fontSize={12} />
-              <YAxis stroke="#9ca3af" fontSize={12} />
-              <Tooltip
-                contentStyle={{
-                  backgroundColor: "white",
-                  border: "1px solid #e5e7eb",
-                  borderRadius: "8px",
-                  boxShadow: "0 4px 6px -1px rgb(0 0 0 / 0.1)",
-                }}
-                formatter={(value: number) => [`$${value.toLocaleString()}`, "Sales"]}
-              />
-              <Bar dataKey="sales" fill="#8b5cf6" radius={[4, 4, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </ChartCard>
+        <div className="space-y-4">
+          <div className="rounded-lg border p-4">
+            <p className="text-sm text-muted-foreground">Revenue This Month</p>
+            <p className="text-2xl font-bold">${(stats?.revenue?.thisMonth || 0).toLocaleString()}</p>
+          </div>
+          <div className="rounded-lg border p-4">
+            <p className="text-sm text-muted-foreground">Pending Orders</p>
+            <p className="text-2xl font-bold">{stats?.orders?.pending || 0}</p>
+          </div>
+          <div className="rounded-lg border p-4">
+            <p className="text-sm text-muted-foreground">Low Stock Products</p>
+            <p className="text-2xl font-bold">{stats?.products?.lowStock || 0}</p>
+          </div>
+        </div>
       </div>
 
       <QuickActions />
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <RecentOrders />
-        <TopProducts />
+        <RecentOrders orders={stats?.recentOrders || []} />
+        <TopProducts products={stats?.topProducts || []} />
       </div>
     </div>
   );

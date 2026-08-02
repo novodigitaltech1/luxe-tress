@@ -6,7 +6,7 @@ import { Package, Eye } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { ordersApi } from "@/lib/api";
-import { formatPrice, formatDate } from "@/lib/utils";
+import { formatPrice, formatDate, getImageUrl } from "@/lib/utils";
 import type { Order } from "@/types";
 
 const statusVariant: Record<string, "default" | "success" | "sale" | "secondary"> = {
@@ -27,7 +27,12 @@ export default function OrdersPage() {
       try {
         const response = await ordersApi.getAll();
         if (response.success && response.data) {
-          setOrders(response.data);
+          const data = response.data as any;
+          if (Array.isArray(data)) {
+            setOrders(data);
+          } else if (data.data) {
+            setOrders(data.data);
+          }
         }
       } catch {
         // silently fail
@@ -37,6 +42,18 @@ export default function OrdersPage() {
     };
     fetchOrders();
   }, []);
+
+  const getProductImage = (item: any) => {
+    const product = item.product;
+    if (product?.images?.[0]?.url) {
+      return getImageUrl(product.images[0].url);
+    }
+    return null;
+  };
+
+  const getProductName = (item: any) => {
+    return item.name || item.product?.name || "Product";
+  };
 
   return (
     <div className="space-y-6">
@@ -71,7 +88,7 @@ export default function OrdersPage() {
                   </p>
                 </div>
                 <div className="flex items-center gap-3">
-                  <Badge variant={statusVariant[order.status] || "default"}>
+                  <Badge variant={statusVariant[order.status] || "default"} className="capitalize">
                     {order.status}
                   </Badge>
                   <Link href={`/orders/${order.id}`}>
@@ -85,15 +102,28 @@ export default function OrdersPage() {
 
               <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[hsl(var(--border))] pt-4">
                 <div className="flex items-center gap-2">
-                  {order.items?.slice(0, 3).map((item) => (
-                    <div
-                      key={item.id}
-                      className="h-12 w-12 rounded border border-[hsl(var(--border))] bg-[hsl(var(--muted))]"
-                    />
-                  ))}
-                  {order.items && order.items.length > 3 && (
+                  {order.items?.slice(0, 4).map((item) => {
+                    const imgSrc = getProductImage(item);
+                    return (
+                      <div
+                        key={item.id}
+                        className="relative h-12 w-12 shrink-0 overflow-hidden rounded border border-[hsl(var(--border))] bg-[hsl(var(--muted))]"
+                      >
+                        {imgSrc ? (
+                          <img
+                            src={imgSrc}
+                            alt={getProductName(item)}
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          <Package className="absolute inset-0 m-auto h-5 w-5 text-[hsl(var(--muted-foreground))]/50" />
+                        )}
+                      </div>
+                    );
+                  })}
+                  {order.items && order.items.length > 4 && (
                     <span className="text-sm text-[hsl(var(--muted-foreground))]">
-                      +{order.items.length - 3} more
+                      +{order.items.length - 4} more
                     </span>
                   )}
                 </div>

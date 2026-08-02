@@ -1,76 +1,57 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { Crown, Eye, EyeOff, Loader2 } from "lucide-react";
+import { Crown, Eye, EyeOff, Loader2, WifiOff, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { api } from "@/lib/api";
+import { useAuth } from "@/hooks/useAuth";
 
 export default function LoginPage() {
-  const router = useRouter();
+  const { login } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
+  const [backendUp, setBackendUp] = useState<boolean | null>(null);
+
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001/api/v1";
+  const checkBackend = async () => {
+    try {
+      const res = await fetch(`${apiUrl}/products?limit=1`, { method: "GET" });
+      setBackendUp(res.ok);
+    } catch {
+      setBackendUp(false);
+    }
+  };
+
+  useEffect(() => {
+    checkBackend();
+    const interval = setInterval(checkBackend, 5000);
+    return () => clearInterval(interval);
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
     setError("");
 
-    const primaryUrl = (process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:3001/api/v1").replace(/\/$/, "");
-    const fallbackUrl = primaryUrl.includes("localhost")
-      ? primaryUrl.replace("localhost", "127.0.0.1")
-      : primaryUrl.replace("127.0.0.1", "localhost");
-
-    let response: Response | null = null;
-
     try {
-      response = await fetch(`${primaryUrl}/auth/login`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
-      });
-    } catch {
-      try {
-        response = await fetch(`${fallbackUrl}/auth/login`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email, password }),
-        });
-      } catch (err: any) {
-        console.error("Login fetch error:", err);
-        setError(`Unable to connect to backend at ${primaryUrl}. Please make sure backend is running.`);
-        setIsLoading(false);
-        return;
+      await login(email, password);
+    } catch (err: any) {
+      const msg = err?.message || "";
+      if (msg.includes("Failed to fetch") || msg.includes("NetworkError") || msg.includes("ERR_CONNECTION_REFUSED")) {
+        setError("Cannot reach the server. Make sure the backend is running on port 3001 and try again.");
+      } else if (err?.status === 401) {
+        setError("Invalid email or password.");
+      } else {
+        setError(msg || "Something went wrong. Please try again.");
       }
+      setIsLoading(false);
     }
-
-    if (response) {
-      try {
-        const data = await response.json();
-        if (response.ok && data.success) {
-          const token = data.data?.accessToken || data.data?.token || data.token;
-          localStorage.setItem("admin_token", token);
-          api.setToken(token);
-          router.push("/");
-        } else {
-          const msg = Array.isArray(data.message)
-            ? data.message.join(", ")
-            : data.message;
-          setError(msg || "Invalid email or password");
-        }
-      } catch {
-        setError("Invalid response received from backend server.");
-      }
-    }
-
-    setIsLoading(false);
   };
 
   return (
@@ -102,6 +83,21 @@ export default function LoginPage() {
             </CardDescription>
           </CardHeader>
           <CardContent>
+            {backendUp === false && (
+              <div className="mb-4 flex items-center gap-2 rounded-lg bg-amber-50 border border-amber-200 p-3 text-sm text-amber-800">
+                <WifiOff className="h-4 w-4 shrink-0" />
+                <span className="flex-1">Backend server is not reachable on port 3001.</span>
+                <Button variant="ghost" size="sm" className="h-6 px-2 text-amber-800 hover:text-amber-900" onClick={checkBackend}>
+                  <RefreshCw className="h-3 w-3" />
+                </Button>
+              </div>
+            )}
+            {backendUp === true && (
+              <div className="mb-4 flex items-center gap-2 rounded-lg bg-green-50 border border-green-200 p-3 text-sm text-green-700">
+                <span className="h-2 w-2 rounded-full bg-green-500" />
+                Backend connected
+              </div>
+            )}
             <form onSubmit={handleSubmit} className="space-y-4">
               {error && (
                 <div className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
@@ -148,7 +144,7 @@ export default function LoginPage() {
                 </div>
               </div>
 
-              <Button type="submit" className="w-full" disabled={isLoading}>
+              <Button type="submit" className="w-full" disabled={isLoading || backendUp === false}>
                 {isLoading ? (
                   <div className="flex items-center gap-2">
                     <Loader2 className="h-4 w-4 animate-spin" />

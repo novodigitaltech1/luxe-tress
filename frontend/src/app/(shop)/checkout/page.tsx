@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -13,15 +13,18 @@ import {
   ArrowLeft,
   Truck,
   ShoppingBag,
+  MapPin,
+  Plus,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Breadcrumbs } from "@/components/common/Breadcrumbs";
 import { useCart } from "@/hooks/useCart";
 import { useAuth } from "@/hooks/useAuth";
-import { ordersApi } from "@/lib/api";
+import { ordersApi, addressesApi } from "@/lib/api";
 import { formatPrice, getImageUrl, cn } from "@/lib/utils";
 import { toast } from "@/components/ui/Toaster";
+import type { Address } from "@/types";
 
 const US_STATES = [
   "AL","AK","AZ","AR","CA","CO","CT","DE","FL","GA","HI","ID","IL","IN","IA",
@@ -86,6 +89,61 @@ export default function CheckoutPage() {
     country: "United States",
   });
 
+  const [savedAddresses, setSavedAddresses] = useState<Address[]>([]);
+  const [selectedAddressId, setSelectedAddressId] = useState<string>("new");
+  const [showAddressForm, setShowAddressForm] = useState(false);
+  const [addressesLoading, setAddressesLoading] = useState(false);
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    setAddressesLoading(true);
+    addressesApi
+      .getAll()
+      .then((res) => {
+        if (res.success && Array.isArray(res.data)) {
+          setSavedAddresses(res.data);
+          const defaultAddr = res.data.find((a: Address) => a.isDefault);
+          if (defaultAddr) {
+            setSelectedAddressId(defaultAddr.id);
+            fillFormFromAddress(defaultAddr);
+          } else if (res.data.length > 0) {
+            setSelectedAddressId(res.data[0].id);
+            fillFormFromAddress(res.data[0]);
+          }
+        }
+      })
+      .catch(() => {})
+      .finally(() => setAddressesLoading(false));
+  }, [isAuthenticated]);
+
+  const fillFormFromAddress = (addr: Address) => {
+    setForm((prev) => ({
+      ...prev,
+      firstName: addr.firstName || prev.firstName,
+      lastName: addr.lastName || prev.lastName,
+      phone: addr.phone || prev.phone,
+      address1: addr.address1,
+      address2: addr.address2 || "",
+      city: addr.city,
+      state: addr.state,
+      postalCode: addr.postalCode,
+      country: addr.country || "United States",
+    }));
+  };
+
+  const handleAddressSelect = (id: string) => {
+    setSelectedAddressId(id);
+    if (id === "new") {
+      setShowAddressForm(true);
+      return;
+    }
+    const addr = savedAddresses.find((a) => a.id === id);
+    if (addr) {
+      setShowAddressForm(false);
+      fillFormFromAddress(addr);
+    }
+  };
+
   const shippingCost =
     shippingMethod === "express"
       ? 19.99
@@ -109,9 +167,6 @@ export default function CheckoutPage() {
     const newErrors: FormErrors = {};
     if (!form.firstName.trim()) newErrors.firstName = "First name is required";
     if (!form.lastName.trim()) newErrors.lastName = "Last name is required";
-    if (!form.email.trim()) newErrors.email = "Email is required";
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email))
-      newErrors.email = "Invalid email address";
     if (!form.phone.trim()) newErrors.phone = "Phone number is required";
     else if (form.phone.replace(/\D/g, "").length < 10)
       newErrors.phone = "Phone must be at least 10 digits";
@@ -277,128 +332,172 @@ export default function CheckoutPage() {
       <div className="grid gap-8 lg:grid-cols-3">
         {/* Left Column - Forms */}
         <div className="space-y-8 lg:col-span-2">
-          {/* Contact Information */}
-          <section className="rounded-lg border border-[hsl(var(--border))] bg-[hsl(var(--card))] p-6">
-            <h2 className="mb-4 text-lg font-semibold">Contact Information</h2>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Input
-                label="Email Address"
-                type="email"
-                value={form.email}
-                onChange={(e) => updateForm("email", e.target.value)}
-                error={errors.email}
-                placeholder="you@example.com"
-              />
-              <Input
-                label="Phone Number"
-                type="tel"
-                value={form.phone}
-                onChange={(e) => updateForm("phone", e.target.value)}
-                error={errors.phone}
-                placeholder="(555) 123-4567"
-              />
-            </div>
-          </section>
-
           {/* Shipping Address */}
           <section className="rounded-lg border border-[hsl(var(--border))] bg-[hsl(var(--card))] p-6">
             <h2 className="mb-4 text-lg font-semibold">Shipping Address</h2>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Input
-                label="First Name"
-                value={form.firstName}
-                onChange={(e) => updateForm("firstName", e.target.value)}
-                error={errors.firstName}
-                placeholder="Jane"
-              />
-              <Input
-                label="Last Name"
-                value={form.lastName}
-                onChange={(e) => updateForm("lastName", e.target.value)}
-                error={errors.lastName}
-                placeholder="Smith"
-              />
-              <div className="sm:col-span-2">
-                <Input
-                  label="Address Line 1"
-                  value={form.address1}
-                  onChange={(e) => updateForm("address1", e.target.value)}
-                  error={errors.address1}
-                  placeholder="123 Main Street"
-                />
-              </div>
-              <div className="sm:col-span-2">
-                <Input
-                  label="Address Line 2 (Optional)"
-                  value={form.address2}
-                  onChange={(e) => updateForm("address2", e.target.value)}
-                  placeholder="Apt, suite, unit, etc."
-                />
-              </div>
-              <Input
-                label="City"
-                value={form.city}
-                onChange={(e) => updateForm("city", e.target.value)}
-                error={errors.city}
-                placeholder="New York"
-              />
-              <div>
-                <label className="mb-1.5 block text-sm font-medium">
-                  State
-                </label>
-                <select
-                  value={form.state}
-                  onChange={(e) => updateForm("state", e.target.value)}
+
+            {savedAddresses.length > 0 && (
+              <div className="mb-4 space-y-2">
+                {savedAddresses.map((addr) => (
+                  <label
+                    key={addr.id}
+                    className={cn(
+                      "flex cursor-pointer items-start gap-3 rounded-lg border p-4 transition-all",
+                      selectedAddressId === addr.id
+                        ? "border-[hsl(var(--primary))] bg-[hsl(var(--primary))]/5"
+                        : "border-[hsl(var(--border))] hover:border-[hsl(var(--muted-foreground))]"
+                    )}
+                  >
+                    <input
+                      type="radio"
+                      name="savedAddress"
+                      value={addr.id}
+                      checked={selectedAddressId === addr.id}
+                      onChange={() => handleAddressSelect(addr.id)}
+                      className="mt-0.5 h-4 w-4 accent-[hsl(var(--primary))]"
+                    />
+                    <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[hsl(var(--muted-foreground))]" />
+                    <div className="flex-1 text-sm">
+                      <p className="font-medium">
+                        {addr.firstName} {addr.lastName}
+                        {addr.isDefault && (
+                          <span className="ml-2 rounded-full bg-[hsl(var(--primary))]/10 px-2 py-0.5 text-xs text-[hsl(var(--primary))]">
+                            Default
+                          </span>
+                        )}
+                      </p>
+                      <p className="text-[hsl(var(--muted-foreground))]">
+                        {addr.address1}
+                        {addr.address2 ? `, ${addr.address2}` : ""}
+                      </p>
+                      <p className="text-[hsl(var(--muted-foreground))]">
+                        {addr.city}, {addr.state} {addr.postalCode}
+                      </p>
+                      <p className="text-[hsl(var(--muted-foreground))]">{addr.country}</p>
+                    </div>
+                  </label>
+                ))}
+
+                <label
                   className={cn(
-                    "flex h-10 w-full rounded-md border bg-transparent px-3 py-2 text-sm ring-offset-[hsl(var(--background))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[hsl(var(--primary))] focus-visible:ring-offset-2",
-                    errors.state
-                      ? "border-red-500"
-                      : "border-[hsl(var(--border))]"
+                    "flex cursor-pointer items-center gap-3 rounded-lg border p-4 transition-all",
+                    selectedAddressId === "new"
+                      ? "border-[hsl(var(--primary))] bg-[hsl(var(--primary))]/5"
+                      : "border-[hsl(var(--border))] hover:border-[hsl(var(--muted-foreground))]"
                   )}
                 >
-                  <option value="">Select state</option>
-                  {US_STATES.map((s) => (
-                    <option key={s} value={s}>
-                      {s}
-                    </option>
-                  ))}
-                </select>
-                {errors.state && (
-                  <p className="mt-1 text-xs text-red-500">{errors.state}</p>
-                )}
-              </div>
-              <Input
-                label="Postal Code"
-                value={form.postalCode}
-                onChange={(e) => updateForm("postalCode", e.target.value)}
-                error={errors.postalCode}
-                placeholder="10001"
-              />
-              <div>
-                <label className="mb-1.5 block text-sm font-medium">
-                  Country
+                  <input
+                    type="radio"
+                    name="savedAddress"
+                    value="new"
+                    checked={selectedAddressId === "new"}
+                    onChange={() => handleAddressSelect("new")}
+                    className="h-4 w-4 accent-[hsl(var(--primary))]"
+                  />
+                  <Plus className="h-4 w-4 text-[hsl(var(--muted-foreground))]" />
+                  <span className="text-sm font-medium">Use a new address</span>
                 </label>
-                <select
-                  value={form.country}
-                  onChange={(e) => updateForm("country", e.target.value)}
-                  className={cn(
-                    "flex h-10 w-full rounded-md border bg-transparent px-3 py-2 text-sm ring-offset-[hsl(var(--background))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[hsl(var(--primary))] focus-visible:ring-offset-2",
-                    errors.country
-                      ? "border-red-500"
-                      : "border-[hsl(var(--border))]"
-                  )}
-                >
-                  {COUNTRIES.map((c) => (
-                    <option key={c} value={c}>
-                      {c}
-                    </option>
-                  ))}
-                </select>
-                {errors.country && (
-                  <p className="mt-1 text-xs text-red-500">{errors.country}</p>
-                )}
               </div>
-            </div>
+            )}
+
+            {(savedAddresses.length === 0 || showAddressForm || selectedAddressId === "new") && (
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Input
+                  label="First Name"
+                  value={form.firstName}
+                  onChange={(e) => updateForm("firstName", e.target.value)}
+                  error={errors.firstName}
+                  placeholder="Jane"
+                />
+                <Input
+                  label="Last Name"
+                  value={form.lastName}
+                  onChange={(e) => updateForm("lastName", e.target.value)}
+                  error={errors.lastName}
+                  placeholder="Smith"
+                />
+                <div className="sm:col-span-2">
+                  <Input
+                    label="Address Line 1"
+                    value={form.address1}
+                    onChange={(e) => updateForm("address1", e.target.value)}
+                    error={errors.address1}
+                    placeholder="123 Main Street"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <Input
+                    label="Address Line 2 (Optional)"
+                    value={form.address2}
+                    onChange={(e) => updateForm("address2", e.target.value)}
+                    placeholder="Apt, suite, unit, etc."
+                  />
+                </div>
+                <Input
+                  label="City"
+                  value={form.city}
+                  onChange={(e) => updateForm("city", e.target.value)}
+                  error={errors.city}
+                  placeholder="New York"
+                />
+                <div>
+                  <label className="mb-1.5 block text-sm font-medium">
+                    State
+                  </label>
+                  <select
+                    value={form.state}
+                    onChange={(e) => updateForm("state", e.target.value)}
+                    className={cn(
+                      "flex h-10 w-full rounded-md border bg-transparent px-3 py-2 text-sm ring-offset-[hsl(var(--background))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[hsl(var(--primary))] focus-visible:ring-offset-2",
+                      errors.state
+                        ? "border-red-500"
+                        : "border-[hsl(var(--border))]"
+                    )}
+                  >
+                    <option value="">Select state</option>
+                    {US_STATES.map((s) => (
+                      <option key={s} value={s}>
+                        {s}
+                      </option>
+                    ))}
+                  </select>
+                  {errors.state && (
+                    <p className="mt-1 text-xs text-red-500">{errors.state}</p>
+                  )}
+                </div>
+                <Input
+                  label="Postal Code"
+                  value={form.postalCode}
+                  onChange={(e) => updateForm("postalCode", e.target.value)}
+                  error={errors.postalCode}
+                  placeholder="10001"
+                />
+                <div>
+                  <label className="mb-1.5 block text-sm font-medium">
+                    Country
+                  </label>
+                  <select
+                    value={form.country}
+                    onChange={(e) => updateForm("country", e.target.value)}
+                    className={cn(
+                      "flex h-10 w-full rounded-md border bg-transparent px-3 py-2 text-sm ring-offset-[hsl(var(--background))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[hsl(var(--primary))] focus-visible:ring-offset-2",
+                      errors.country
+                        ? "border-red-500"
+                        : "border-[hsl(var(--border))]"
+                    )}
+                  >
+                    {COUNTRIES.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
+                  {errors.country && (
+                    <p className="mt-1 text-xs text-red-500">{errors.country}</p>
+                  )}
+                </div>
+              </div>
+            )}
           </section>
 
           {/* Shipping Method */}

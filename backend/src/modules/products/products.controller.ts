@@ -213,4 +213,13 @@ export class ProductsController {
   async deleteVariant(@Param('variantId') variantId: string) {
     return this.productsService.deleteVariant(variantId);
   }
+
+  @Post('import')
+  @Auth(UserRole.ADMIN, UserRole.SUPER_ADMIN)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Bulk import products from CSV/JSON' })
+  @ApiResponse({ status: 400, description: 'Invalid data' })
+  async importProducts(@Body() body: { products: any[] }) {
+    return this.productsService.importProducts(body.products);
+  }
 }

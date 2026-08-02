@@ -4,11 +4,14 @@ color 0C
 
 echo Stopping all Luxe Tress services...
 
-:: Kill by window title
-taskkill /FI "WINDOWTITLE eq LuxeTress-Backend*" /F >nul 2>&1
+:: Stop pm2 processes
+echo Stopping backend (pm2)...
+pm2 stop luxe-backend 2>nul
+pm2 delete luxe-backend 2>nul
+
+:: Kill frontend and admin by window title
 taskkill /FI "WINDOWTITLE eq LuxeTress-Admin*" /F >nul 2>&1
 taskkill /FI "WINDOWTITLE eq LuxeTress-Frontend*" /F >nul 2>&1
-taskkill /FI "WINDOWTITLE eq LuxeTress Backend*" /F >nul 2>&1
 taskkill /FI "WINDOWTITLE eq LuxeTress Admin*" /F >nul 2>&1
 taskkill /FI "WINDOWTITLE eq LuxeTress Frontend*" /F >nul 2>&1
 taskkill /FI "WINDOWTITLE eq LuxeTress*" /F >nul 2>&1

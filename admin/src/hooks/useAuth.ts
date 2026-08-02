@@ -36,6 +36,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setIsLoading(false);
         return;
       }
+      setIsLoading(true);
       api.setToken(token);
       const response = await api.getProfile();
       if (response.success) {
@@ -48,10 +49,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Transient errors (network, server down) keep the token so the user stays logged in.
       if (err instanceof ApiError && err.status === 401) {
         clearAuth();
-      } else {
-        setUser(null);
-        setIsLoading(false);
       }
+      // On network errors: leave user/token as-is. Don't log them out
+      // just because the backend is temporarily unreachable.
     } finally {
       setIsLoading(false);
     }
