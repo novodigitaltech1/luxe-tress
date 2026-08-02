@@ -415,7 +415,7 @@ export default function HomePage() {
             <div className="grid items-center gap-8 md:grid-cols-2">
               <div>
                 <h2 className="mb-2 font-serif text-3xl font-bold text-[hsl(var(--color-cream-100))]">
-                  Join the <span className="gold-text">Luxe</span> Club
+                  Join the <span className="gold-text">Wig</span> Club
                 </h2>
                 <p className="text-[hsl(var(--color-warm-300))]">
                   Subscribe for exclusive offers, new arrivals, and styling tips.

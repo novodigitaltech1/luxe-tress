@@ -48,8 +48,8 @@ export function Footer() {
                 <img src={getImageUrl(siteLogo.url)} alt="Logo" className="h-8 object-contain" />
               ) : (
                 <h2 className="font-serif text-2xl font-bold">
-                  <span className="gold-text">{siteLogo?.text?.split(" ")[0] || "LUXE"}</span>{" "}
-                  <span className="text-[hsl(var(--color-cream-100))]">{siteLogo?.text?.split(" ").slice(1).join(" ") || "TRESS"}</span>
+                  <span className="gold-text">{siteLogo?.text?.split(" ")[0] || "WIG"}</span>{" "}
+                  <span className="text-[hsl(var(--color-cream-100))]">{siteLogo?.text?.split(" ").slice(1).join(" ") || "CORE"}</span>
                 </h2>
               )}
             </Link>

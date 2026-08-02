@@ -55,8 +55,8 @@ export function MobileMenu({ isOpen, onClose, navigation }: MobileMenuProps) {
             {/* Close Button */}
             <div className="flex items-center justify-between border-b border-[hsl(var(--border))] p-4">
               <h2 className="font-serif text-xl font-bold">
-                <span className="gold-text">LUXE</span>{" "}
-                <span className="text-[hsl(var(--foreground))]">TRESS</span>
+                <span className="gold-text">WIG</span>{" "}
+                <span className="text-[hsl(var(--foreground))]">CORE</span>
               </h2>
               <button
                 onClick={onClose}

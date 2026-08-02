@@ -29,7 +29,7 @@ export function Header() {
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [siteLogo, setSiteLogo] = useState<{ type: string; text?: string; url?: string } | null>(null);
-  const [announcement, setAnnouncement] = useState("Free shipping on orders over $100 | Use code LUXE20 for 20% off");
+  const [announcement, setAnnouncement] = useState("Free shipping on orders over $100 | Use code WIGCORE20 for 20% off");
   const [mounted, setMounted] = useState(false);
   const pathname = usePathname();
   const { getCartCount } = useCart();
@@ -132,8 +132,8 @@ export function Header() {
                 <img src={getImageUrl(siteLogo.url)} alt="Logo" className="h-8 md:h-10 object-contain" />
               ) : (
                 <h1 className="font-serif text-2xl font-bold tracking-wider md:text-3xl">
-                  <span className="gold-text">{siteLogo?.text?.split(" ")[0] || "LUXE"}</span>{" "}
-                  <span className="text-[hsl(var(--foreground))]">{siteLogo?.text?.split(" ").slice(1).join(" ") || "TRESS"}</span>
+                  <span className="gold-text">{siteLogo?.text?.split(" ")[0] || "WIG"}</span>{" "}
+                  <span className="text-[hsl(var(--foreground))]">{siteLogo?.text?.split(" ").slice(1).join(" ") || "CORE"}</span>
                 </h1>
               )}
             </Link>
