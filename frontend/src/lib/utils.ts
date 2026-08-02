@@ -62,7 +62,11 @@ export function getImageUrl(
 ): string {
   if (!path) return fallback;
   if (path.startsWith("http")) return path;
-  return `${process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001"}${path}`;
+  const base = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001";
+  if (path.startsWith("/uploads/")) {
+    return `${new URL(base).origin}${path}`;
+  }
+  return `${base}${path}`;
 }
 
 export function calculateDiscount(price: number, comparePrice: number): number {
